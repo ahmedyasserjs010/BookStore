@@ -69,3 +69,10 @@ export const deleteOne = async (
     } = {}) => {
     return await model.deleteOne(filter);
 }
+
+export const findByIdAndDelete = async ({
+    model,
+    id = ""
+} = {}) => {
+    return await model.findByIdAndDelete(id);
+};

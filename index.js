@@ -1,8 +1,9 @@
+//ANCHOR - index.js
+import "./src/config/env.config.js";
+
 import express from "express";
-import dotenv from "dotenv";
 import bootstrap from "./src/app.controller.js";
 
-dotenv.config();
 export const app = express();
 
 const PORT = process.env.PORT || 5005;

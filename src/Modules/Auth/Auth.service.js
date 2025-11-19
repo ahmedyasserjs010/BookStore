@@ -173,7 +173,6 @@ export const forgotPassword = async (req, res, next) => {
     });
 }
 
-//ANCHOR - Reset Password
 export const resetPassword = async (req, res, next) => {
     const { email, otp, newPassword, newConfirmPassword } = req.body;
 
