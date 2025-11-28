@@ -18,23 +18,19 @@ controller.post(
 
 controller.get(
     "/getAllCategoriesWithSub",
-    authentication({ tokenType: tokenTypeEnum.access }),
-    authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
     CategoryService.getCategoriesWithSubCategories
 );
 
 
 controller.get(
-    "/getAllCategories",
-    authentication({ tokenType: tokenTypeEnum.access }),
-    authorization({ accessRole: endpoints.everyOne }),
+    "/getAllCategories",    
+
     CategoryService.getAllCategories
 );
 
 controller.get(
     "/getCategory/:id",
-    authentication({ tokenType: tokenTypeEnum.access }),
-    authorization({ accessRole: endpoints.everyOne }),
+
     CategoryService.getCategoryById
 );
 

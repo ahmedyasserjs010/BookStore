@@ -2,20 +2,34 @@
 
 import DiscountsModel from "../../DB/models/Discounts.model.js";
 
-// import Discount. from "../../DB/models/Discounts.model.js";
-
 /* ============================================================
    ✅ Remove expired discounts + Return detailed info
-   🚀 Returns: { deletedCount, affectedDiscounts }
+   🚀 OPTIMIZED: Uses single query with aggregation
 ============================================================ */
 export default async function restoreExpiredDiscounts() {
     try {
         const now = new Date();
 
-        // 1️⃣ جلب الخصومات المنتهية قبل الحذف (عشان نعرف المنتجات المتأثرة)
-        const expiredDiscounts = await DiscountsModel.find({
-            endDate: { $lt: now }
-        }).lean();
+        // ✅ OPTIMIZED: Get expired discounts info BEFORE deleting
+        // Using aggregation to get structured data efficiently
+        const expiredDiscounts = await DiscountsModel.aggregate([
+            {
+                $match: {
+                    endDate: { $lt: now }
+                }
+            },
+            {
+                $project: {
+                    _id: 1,
+                    discountType: 1,
+                    category: 1,
+                    subCategory: 1,
+                    product: 1,
+                    discountValue: 1,
+                    discountValueType: 1,
+                }
+            }
+        ]);
 
         if (expiredDiscounts.length === 0) {
             return {
@@ -24,17 +38,16 @@ export default async function restoreExpiredDiscounts() {
             };
         }
 
-        // 2️⃣ حذف الخصومات المنتهية
+        // Delete expired discounts
         const result = await DiscountsModel.deleteMany({
             endDate: { $lt: now }
         });
 
         console.log(`🧹 Removed ${result.deletedCount} expired discounts`);
 
-        // 3️⃣ إرجاع معلومات مفصلة للـ Scheduler
         return {
             deletedCount: result.deletedCount,
-            affectedDiscounts: expiredDiscounts // ✅ الخصومات اللي اتحذفت
+            affectedDiscounts: expiredDiscounts
         };
 
     } catch (error) {
@@ -86,4 +99,12 @@ export function getAffectedCategories(discounts) {
         categories: Array.from(categories),
         subCategories: Array.from(subCategories)
     };
+}
+
+/* ============================================================
+   ✅ NEW: Check if a discount type affects all products
+============================================================ */
+export function hasGlobalDiscount(discounts) {
+    if (!discounts || discounts.length === 0) return false;
+    return discounts.some(d => d.discountType === "allProducts");
 }

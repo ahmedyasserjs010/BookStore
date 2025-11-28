@@ -111,11 +111,24 @@ export const updateCategory = async (req, res, next) => {
 // --------------------
 // DELETE CATEGORY
 // --------------------
+// --------------------
+// DELETE CATEGORY (with SubCategory check)
+// --------------------
 export const deleteCategory = async (req, res, next) => {
     const { id } = req.params;
 
     const category = await findById({ model: Category, id });
     if (!category) return next(new Error("Category not found", { cause: 404 }));
+
+    // Check if category has any subcategories
+    const hasSub = await SubCategoryModel.findOne({ category: id });
+    if (hasSub) {
+        return next(
+            new Error("Cannot delete category because it has sub-categories", {
+                cause: 400
+            })
+        );
+    }
 
     await findByIdAndDelete({ model: Category, id });
 

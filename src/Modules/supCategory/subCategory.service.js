@@ -3,13 +3,15 @@ import SubCategory from "../../DB/models/SubCategory.model.js";
 import { successResponse } from "../../Utils/successResponse.utils.js";
 import { findById, findByIdAndDelete } from "../../DB/DB.Service.js";
 
+
 /* ============================================================
-   CREATE SUBCATEGORY
+   CREATE MULTIPLE SUB-CATEGORIES (1 to 5)
 ============================================================ */
 export const createSubCategory = async (req, res, next) => {
-    const { name, categoryName } = req.body;
+    // نأخذ مصفوفة الأسماء بدلاً من اسم واحد
+    const { categoryName, names } = req.body; 
 
-    // 1) Find category
+    // 1) Find Category (القسم الرئيسي)
     const category = await Category.findOne({
         name: categoryName.trim().toLowerCase()
     });
@@ -17,30 +19,38 @@ export const createSubCategory = async (req, res, next) => {
     if (!category)
         return next(new Error("Category not found", { cause: 404 }));
 
-    // 2) name must be unique globally
-    const exists = await SubCategory.findOne({
-        name: name.trim().toLowerCase()
+    // 2) Prepare Names & Check Duplicates inside the array itself
+    // (عشان لو اليوزر بعت ["test", "test"] نخليهم واحدة بس)
+    const uniqueInputNames = [...new Set(names.map(n => n.trim().toLowerCase()))];
+
+    // 3) Check Global Uniqueness in DB
+    // بنشوف هل أي اسم من الأسماء دي موجود قبل كده في الداتابيز ولا لأ
+    const existingSubCategories = await SubCategory.find({
+        name: { $in: uniqueInputNames }
     });
 
-    if (exists)
-        return next(new Error("Sub-category already exists", { cause: 409 }));
+    // لو لقينا أي واحد موجود، نرجع إيرور ونقوله مين اللي موجودين
+    if (existingSubCategories.length > 0) {
+        const existingNames = existingSubCategories.map(sub => sub.name).join(', ');
+        return next(new Error(`Some sub-categories already exist: [ ${existingNames} ]`, { cause: 409 }));
+    }
 
-    // 3) Create
-    const subCategory = await SubCategory.create({
-        name: name.trim().toLowerCase(),
+    // 4) Prepare Objects for Insertion
+    const subCategoriesList = uniqueInputNames.map(name => ({
+        name,
         category: category._id
-    });
+    }));
 
-    const populated = await SubCategory.findById(subCategory._id).populate("category", "name");
+    // 5) Bulk Create using insertMany
+    const createdSubCategories = await SubCategory.insertMany(subCategoriesList);
 
     return successResponse({
         res,
         statusCode: 201,
-        message: "Sub-category created successfully",
-        data: populated
+        message: `${createdSubCategories.length} Sub-categories created successfully`,
+        data: createdSubCategories
     });
 };
-
 
 /* ============================================================
    GET SUBCATEGORIES FOR ONE CATEGORY
@@ -61,10 +71,6 @@ export const getSubCategoriesByCategory = async (req, res, next) => {
 };
 
 
-/* ============================================================
-   UPDATE SUBCATEGORY
-============================================================ */
-// export const updateSubCategory = async (req, res, next) => {
 //     const { id } = req.params;
 //     const { name, categoryName } = req.body;
 

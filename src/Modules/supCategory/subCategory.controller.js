@@ -25,8 +25,8 @@ controller.post(
 ============================================================ */
 controller.get(
     "/getSubCategories/:categoryId",
-    authentication({ tokenType: tokenTypeEnum.access }),
-    authorization({ accessRole: endpoints.everyOne }),
+    // authentication({ tokenType: tokenTypeEnum.access }),
+    // authorization({ accessRole: endpoints.everyOne }),
     SubCategoryService.getSubCategoriesByCategory
 );
 
@@ -36,10 +36,9 @@ controller.put(
     "/UpdateSubCategory/:id",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
-    validation(SubCategoryValidations.createSubCategoryValidation),
+    validation(SubCategoryValidations.updateSubCategoryValidation),
     SubCategoryService.updateSubCategory
 );
-
 
 /* ============================================================
     DELETE SUBCATEGORY

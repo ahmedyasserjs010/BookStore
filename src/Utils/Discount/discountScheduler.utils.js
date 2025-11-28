@@ -71,14 +71,14 @@ async function recalculateAffectedProducts(affectedDiscounts = null) {
         if (!activeDiscounts || activeDiscounts.length === 0) {
             const result = await ProductsModel.updateMany(
                 { discountAmountProduct: { $gt: 0 } },
-                { 
-                    $set: { 
-                        discountAmountProduct: 0, 
-                        priceAfterDiscount: 0 
-                    } 
+                {
+                    $set: {
+                        discountAmountProduct: 0,
+                        priceAfterDiscount: 0
+                    }
                 }
             );
-            
+
             if (result.modifiedCount > 0) {
                 console.log(`✔ Cleared discounts from ${result.modifiedCount} products`);
             }
@@ -86,16 +86,28 @@ async function recalculateAffectedProducts(affectedDiscounts = null) {
         }
 
         // 3️⃣ Build query for affected products
-        const query = buildAffectedProductsQuery(activeDiscounts);
+        const activeDiscountQuery = buildAffectedProductsQuery(activeDiscounts);
 
-        // If query is empty → no affected products
-        if (query && query._id === null) {
-            console.log("⏭ No affected products");
-            return;
+        let query = {};
+
+        // If activeDiscountQuery is null, it means "All Products" are affected by an active discount.
+        // So we process ALL products.
+        if (activeDiscountQuery === null) {
+            query = {};
+        } else {
+            // Otherwise, process:
+            // 1. Products affected by active discounts
+            // 2. Products that currently have a discount (to remove it if needed)
+            query = {
+                $or: [
+                    { discountAmountProduct: { $gt: 0 } },
+                    activeDiscountQuery
+                ]
+            };
         }
 
         // 4️⃣ Get total count
-        const totalCount = await ProductsModel.countDocuments(query || {});
+        const totalCount = await ProductsModel.countDocuments(query);
         if (totalCount === 0) {
             console.log("⏭ No products found to update");
             return;
@@ -108,7 +120,7 @@ async function recalculateAffectedProducts(affectedDiscounts = null) {
         let updatedCount = 0;
         let bulkOps = [];
 
-        const cursor = ProductsModel.find(query || {})
+        const cursor = ProductsModel.find(query)
             .select('_id name price category subCategory discountAmountProduct priceAfterDiscount')
             .lean()
             .cursor();
@@ -125,9 +137,9 @@ async function recalculateAffectedProducts(affectedDiscounts = null) {
             });
 
             // Only update if values changed
-            if (productDoc.priceAfterDiscount !== beforePrice || 
+            if (productDoc.priceAfterDiscount !== beforePrice ||
                 productDoc.discountAmountProduct !== beforeDiscount) {
-                
+
                 bulkOps.push({
                     updateOne: {
                         filter: { _id: productDoc._id },
@@ -191,9 +203,10 @@ function startDiscountScheduler() {
             const fiveMinutesAgo = new Date(now.getTime() - 5 * 60 * 1000);
 
             // 1️⃣ ✅ Check for changes FIRST (count only - fast)
+            // Fix: Check for ANY expired discount that still exists (removed 5 min window check)
             const [expiredCount, newCount] = await Promise.all([
                 DiscountsModel.countDocuments({
-                    endDate: { $lt: now, $gte: fiveMinutesAgo }
+                    endDate: { $lt: now }
                 }),
                 DiscountsModel.countDocuments({
                     startDate: { $lte: now, $gt: fiveMinutesAgo }

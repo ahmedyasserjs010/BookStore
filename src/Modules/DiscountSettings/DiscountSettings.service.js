@@ -1,5 +1,3 @@
-// src/Modules/DiscountSettings/DiscountSettings.service.js
-
 import DiscountSettings from "../../DB/models/DiscountSettings.model.js";
 import { successResponse } from "../../Utils/successResponse.utils.js";
 import { discountModeEnum } from "../../DB/models/DiscountSettings.model.js";
@@ -31,9 +29,9 @@ export const updatePriorityMode = async (req, res, next) => {
     try {
         const { priorityMode } = req.body;
 
-        // Validate value manually (extra safety)
+        // Validate that the mode exists in our restricted Enum (No MixedMode)
         if (!Object.values(discountModeEnum).includes(priorityMode)) {
-            return next(new Error("Invalid priorityMode value", { cause: 400 }));
+            return next(new Error(`Invalid priorityMode. Available modes: ${Object.values(discountModeEnum).join(", ")}`, { cause: 400 }));
         }
 
         const settings = await DiscountSettings.getSettings();
@@ -50,4 +48,4 @@ export const updatePriorityMode = async (req, res, next) => {
     } catch (error) {
         return next(error);
     }
-};
+};  

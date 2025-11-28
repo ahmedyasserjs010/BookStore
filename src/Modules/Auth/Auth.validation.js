@@ -20,7 +20,7 @@ export const loginValidation = {
     body: joi.object({
         email: generalFields.email.required(),
         password: generalFields.password.required(),
-        phone: generalFields.phone.required()
+        // phone: generalFields.phone.required()
     }).required()
 }
 
@@ -52,6 +52,16 @@ export const logoutValidation ={
         flag: joi.string().valid(...Object.values(logoutEnum)).default(logoutEnum.stayLoggedIn),
     }).required()
 }
+
+export const changePasswordValidation = {
+    body: joi.object({
+        oldPassword: generalFields.password.required(),
+        newPassword: generalFields.password.required(),
+        newConfirmPassword: joi.string().valid(joi.ref('newPassword')).required()
+            .messages({ "any.only": "Confirm password must match new password" })
+    }).required()
+};
+
 
 // export const socialLoginValidation = {
 //     body: joi.object({

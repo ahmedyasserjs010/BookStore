@@ -16,7 +16,7 @@ controller.post(
     "/createProduct",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
-    uploadCloud.array("images", 10),
+    uploadCloud.array("images", 5),
     validation(ProductsValidation.createProductValidation),
     ProductsService.createProduct
 );
@@ -43,7 +43,7 @@ controller.delete(
 
 
 controller.get(
-    "/getProductsForClients",
+    "/getProductsForClient",
     ProductsService.getProductsForClients
 );
 

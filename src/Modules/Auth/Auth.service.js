@@ -1,3 +1,4 @@
+//src/Modules/Auth/Auth.service.js
 import UserModel, { roleEnum } from "../../DB/models/User.model.js";
 import { successResponse } from "../../Utils/successResponse.utils.js";
 import { findOne, create, updateOne, findOneAndUpdate } from "../../DB/DB.Service.js";
@@ -26,7 +27,7 @@ export const Register = async (req, res, next) => {
     //ANCHOR - Encrypt phone
     const encryptedPhone = encrypt(phone);
     //ANCHOR - Generate OTP
-    const code = customAlphabet('0123456789', 6)();
+    const code = customAlphabet('0123456789', process.env.OTP_LENGTH)();
     const hashOTP = await hash({ plainText: code.toString() });
     //ANCHOR - Send confirmation email
     emailEvent.emit('confirmEmail', { to: email, otp: code, name })
@@ -53,9 +54,9 @@ export const Register = async (req, res, next) => {
 }
 
 export const Login = async (req, res, next) => {
-    const { email, password, phone } = req.body;
+    const { email, password } = req.body;
 
-    if (!email || !password || !phone) {
+    if (!email || !password) {
         return next(new Error("All fields are required", { cause: 400 }));
     }
 
@@ -141,7 +142,7 @@ export const confirmEmail = async (req, res, next) => {
 export const forgotPassword = async (req, res, next) => {
     const { email } = req.body;
     //ANCHOR - Generate OTP
-    const otp = await customAlphabet('1234567890', 6)();
+    const otp = customAlphabet('1234567890', 6)();
     const hashOTP = await hash({ plainText: otp });
 
     const user = await findOneAndUpdate({
@@ -233,13 +234,14 @@ export const logout = async (req, res, next) => {
             break;
 
         case logoutEnum.logout:
+            // في دالة logout - case logoutEnum.logout
             await create({
                 model: tokenModel,
                 data: [{
                     jti: req.decoded.jti,
                     userId: req.user._id,
-                    expiresIn: req.decoded.exp * 1000 - Date.now(),
-                    // expiresIn: Date.now() - req.decoded.exp
+                    // نقوم بتحويل الـ exp من ثواني إلى تاريخ (Date Object)
+                    expireAt: new Date(req.decoded.exp * 1000)
                 }]
             });
             status = 201;
@@ -255,5 +257,70 @@ export const logout = async (req, res, next) => {
         res,
         statusCode: status,
         message
+    });
+};
+
+// ANCHOR - Change Password
+export const changePassword = async (req, res, next) => {
+    const { oldPassword, newPassword, newConfirmPassword } = req.body;
+
+    // 1) تأكد من وجود كل الداتا
+    if (!oldPassword || !newPassword || !newConfirmPassword) {
+        return next(new Error("All fields are required", { cause: 400 }));
+    }
+
+    // 2) تأكيد تطابق الباسورد الجديد
+    if (newPassword !== newConfirmPassword) {
+        return next(new Error("Confirm password must match the new password", { cause: 400 }));
+    }
+
+    // 3) هات اليوزر من req.user (من الميدل وير)
+    const user = await findOne({
+        model: UserModel,
+        filter: { _id: req.user._id }
+    });
+
+    if (!user) {
+        return next(new Error("User not found", { cause: 404 }));
+    }
+
+    // 4) تأكيد صحة الباسورد القديم
+    const isOldPasswordCorrect = await compare({
+        plainText: oldPassword,
+        hash: user.password
+    });
+
+    if (!isOldPasswordCorrect) {
+        return next(new Error("Old password is incorrect", { cause: 401 }));
+    }
+
+    // 5) منع استخدام نفس الباسورد الحالي
+    const isSamePassword = await compare({
+        plainText: newPassword,
+        hash: user.password
+    });
+
+    if (isSamePassword) {
+        return next(new Error("New password must be different from the old password", { cause: 400 }));
+    }
+
+    // 6) هاش باسورد الجديد
+    const hashedNewPassword = await hash({ plainText: newPassword });
+
+    // 7) Update user password
+    await updateOne({
+        model: UserModel,
+        filter: { _id: user._id },
+        data: {
+            password: hashedNewPassword,
+            changeCradentialsTime: Date.now(), // Logout all devices automatically
+            $inc: { __v: 1 }
+        }
+    });
+
+    return successResponse({
+        res,
+        statusCode: 200,
+        message: "Password changed successfully 🔐",
     });
 };

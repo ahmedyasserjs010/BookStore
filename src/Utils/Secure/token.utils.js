@@ -8,17 +8,17 @@ export const signatureEnum = { //NOTE - this is the key that you write before to
 }
 
 export const logoutEnum = {
-    logoutFromAllDevices: "logoutFromAllDevices",
-    logout: "logout",
-    stayLoggedIn: "stayLoggedIn"
+    logoutFromAllDevices: "logoutFromAllDevices", // NOTE - this is to logout from all devices
+    logout: "logout", // NOTE - this is to logout from current device
+    stayLoggedIn: "stayLoggedIn" // NOTE - this is to stay logged in
 }
 
 export const signToken = ({
     payload = {},
     signature,
     options = {
-        issuer: "BookStore",
-        expiresIn: "1d",
+        issuer: process.env.JWT_ISSUER,
+        expiresIn: process.env.JWT_ACCESS_TOKEN_EXPIRY,
     }
 }) => {
     return jwt.sign(payload, signature, options);
@@ -30,6 +30,7 @@ export const verifyToken = ({ token = "", signature }) => {
 
 export const getSignature = async ({ signatureLevel = signatureEnum.user }) => {
     let signature = { accessSignature: undefined, refreshSignature: undefined };
+    
     switch (signatureLevel) {
         case signatureEnum.admin:
             signature.accessSignature = process.env.ACCESS_JWT_SIGNATURE_ADMIN;
@@ -44,9 +45,14 @@ export const getSignature = async ({ signatureLevel = signatureEnum.user }) => {
             signature.refreshSignature = process.env.REFRESH_JWT_SIGNATURE_SUPER_ADMIN;
             break;
         default:
-            console.log("Invalid signatureLevel");
-            break;
+            throw new Error("Invalid signature level"); // ✅ رمي error بدلاً من console.log
     }
+    
+    // ✅ التحقق من أن الـ signatures موجودة في .env
+    if (!signature.accessSignature || !signature.refreshSignature) {
+        throw new Error("JWT signatures not found in environment variables");
+    }
+    
     return signature;
 }
 
@@ -73,15 +79,15 @@ export const getNewTokenCradentials = async (user) => {
     const jwtid = nanoid();
     //ANCHOR -  this is work by three things => (⁡⁣⁣⁢payload⁡, ⁡⁣⁢⁣signature⁡, ⁡⁢⁣⁣options⁡)
     const accessToken = signToken({
-        payload: { id: user._id },
+        payload: { id: user._id , role: user.role , name: user.name },
         signature: signature.accessSignature,
-        options: { subject: "Authentication", expiresIn: "1d", jwtid }
+        options: { subject: "Authentication", expiresIn: process.env.JWT_ACCESS_TOKEN_EXPIRY, jwtid }
     });
 
     const refreshToken = signToken({ //ANCHOR - refresh token it work to generate new access token if old access token expire
-        payload: { id: user._id },
+        payload: { id: user._id , role: user.role , name: user.name },
         signature: signature.refreshSignature,
-        options: { subject: "Authentication", expiresIn: "7d", jwtid }
+        options: { subject: "Authentication", expiresIn: process.env.JWT_REFRESH_TOKEN_EXPIRY, jwtid }
     });
 
     return { accessToken, refreshToken, 

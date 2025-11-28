@@ -9,20 +9,22 @@ import { globalErrorHandler } from "./Utils/globalError.utils.js";
 import productsRouter from "./Modules/Products/Products.controller.js";
 import categoryRouter from "./Modules/Category/Category.controller.js";
 import subCategoryRouter from "./Modules/supCategory/subCategory.controller.js";
-// import { initDiscountCron } from "./Utils/Discounts/discountScheduler.utils.js";
+import cartRouter from "./Modules/Cart/Cart.controller.js";
+import wishlistRouter from "./Modules/Wishlist/Wishlist.controller.js";
+import sliderRouter from "./Modules/Slider/Slider.controller.js";
 import discountScheduler from "./Utils/Discount/discountScheduler.utils.js";
-
+import statisticsController from "./Modules/DashboardInfo/Statistics.controller.js";
+import { corsOptions } from "./Utils/cors/cors.js";
 
 const bootstrap = async (app, express) => {
     // ANCHOR - Application level Middleware
-    app.use(cors());
+    app.use(cors(corsOptions()));
     app.use(express.json()); // - express.json => it use to parse json data
     app.use(express.urlencoded({ extended: true }));
 
     //ANCHOR - connectDB
     await connectDB();
-    // initDiscountCron();
-        // Start discount logic
+    //ANCHOR - Discount Scheduler
     await discountScheduler.applyDiscountsOnStartup();
     discountScheduler.startDiscountScheduler();
 
@@ -34,6 +36,10 @@ const bootstrap = async (app, express) => {
     app.use("/api/subCategory", subCategoryRouter);
     app.use("/api/discountSettings", discountSettingsRouter);
     app.use("/api/discounts", discountRouter);
+    app.use("/api/cart", cartRouter);
+    app.use("/api/wishlist", wishlistRouter);
+    app.use("/api/slider", sliderRouter);
+    app.use("/api/statistics", statisticsController);
 
     app.all('/*dummy', (req, res, next) => {
         return next(new Error("Route not found", { cause: 404 }));

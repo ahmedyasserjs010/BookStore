@@ -1,20 +1,19 @@
 //ANCHOR - Token.model.js
-
 import mongoose, { Schema } from "mongoose";
-
 
 const tokenSchema = new Schema(
     {
-        jti:{
+        jti: {
             type: String,
             required: true,
             unique: true
         },
-        expiresIn:{
-            type: Number,
+        // 1. تغيير الحقل ليكون تاريخاً بدلاً من رقم
+        expireAt: {
+            type: Date,
             required: true,
         },
-        userId:{
+        userId: {
             type: Schema.Types.ObjectId,
             ref: 'User',
             required: true,
@@ -23,9 +22,11 @@ const tokenSchema = new Schema(
     {
         timestamps: true
     }
-)
+);
+
+//ANCHOR - Index to auto-delete expired tokens
+tokenSchema.index({ expireAt: 1 }, { expireAfterSeconds: 0 });
 
 export const tokenModel =
-    mongoose.models.Token
-    ||
+    mongoose.models.Token ||
     mongoose.model('Token', tokenSchema);

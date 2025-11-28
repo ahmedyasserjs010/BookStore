@@ -8,7 +8,7 @@ const wishlistSchema = new mongoose.Schema({
     },
     books: [{
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Products"
+        ref: "Product"
     }]
 }, { timestamps: true });
 

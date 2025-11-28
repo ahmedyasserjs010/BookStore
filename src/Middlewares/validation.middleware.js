@@ -52,14 +52,7 @@ export const generalFields = {
     }),
 
     // JWT token
-    token: joi
-        .string()
-        .pattern(
-            new RegExp(
-                `^(${rolePattern})\\s+[A-Za-z0-9-_]+\\.[A-Za-z0-9-_]+\\.[A-Za-z0-9-_]+$`
-            )
-        ),
-
+    token: joi.string().pattern(/^Bearer\s+[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+$/).required(),
     // Multer file object
     file: joi
         .object({

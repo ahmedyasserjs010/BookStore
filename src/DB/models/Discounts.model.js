@@ -2,10 +2,10 @@
 import mongoose from "mongoose";
 
 export const discountEnum = {
+    allProducts: "allProducts", 
     category: "category",
     subCategory: "subCategory",
-    allProducts: "allProducts",
-    specificProduct: "specificProduct" // ✅ جديد
+    specificProduct: "specificProduct" 
 };
 
 export const discountValueEnum = {

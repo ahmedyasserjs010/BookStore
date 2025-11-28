@@ -1,5 +1,5 @@
-//ANCHOR -  Discount Services
-
+//ANCHOR - Discount Services
+import moment from "moment-timezone"; // ✅ مكتبة التوقيت
 import { successResponse } from "../../Utils/successResponse.utils.js";
 import discountScheduler from "../../Utils/Discount/discountScheduler.utils.js";
 
@@ -8,14 +8,21 @@ import SubCategoryModel from "../../DB/models/SubCategory.model.js";
 import ProductsModel from "../../DB/models/Products.model.js";
 import DiscountsModel from "../../DB/models/Discounts.model.js";
 
+// ✅ تحديد المنطقة الزمنية الخاصة بك
+const SYSTEM_TIMEZONE = "Africa/Cairo";
+
+// ✅ دالة التحويل الجديدة والدقيقة
 function parseFrontendDateTime(dateTimeStr) {
-    if (typeof dateTimeStr !== "string") return null;
-    const [datePart, timePart] = dateTimeStr.trim().split(" ");
-    if (!datePart || !timePart) return null;
-    const [month, day, year] = datePart.split("/").map(Number);
-    const [hour, minute] = timePart.split(":").map(Number);
-    if ([month, day, year, hour, minute].some((n) => Number.isNaN(n))) return null;
-    return new Date(year, month - 1, day, hour, minute, 0);
+    if (!dateTimeStr || typeof dateTimeStr !== "string") return null;
+    
+    // 1. إخبار moment أن هذا النص هو بتوقيت القاهرة
+    const date = moment.tz(dateTimeStr, "MM/DD/YYYY HH:mm", SYSTEM_TIMEZONE);
+    
+    // 2. التحقق من صحة التاريخ
+    if (!date.isValid()) return null;
+
+    // 3. إرجاع كائن Date (سيتم تحويله تلقائياً لـ UTC للتخزين في قاعدة البيانات بشكل صحيح)
+    return date.toDate();
 }
 
 export const createDiscount = async (req, res, next) => {
@@ -31,10 +38,12 @@ export const createDiscount = async (req, res, next) => {
             endDate,
         } = req.body;
 
+        // سيتم هنا التحويل بناءً على توقيت مصر
         const start = parseFrontendDateTime(startDate);
         const end = parseFrontendDateTime(endDate);
 
-        if (!start || !end || isNaN(start.getTime()) || isNaN(end.getTime())) {
+        // لم نعد بحاجة لفحص isNaN المعقد لأن moment قامت بذلك، لكن زيادة تأكيد
+        if (!start || !end) {
             return next(
                 new Error("Invalid date format, expected MM/DD/YYYY HH:MM", { cause: 400 })
             );
@@ -44,37 +53,24 @@ export const createDiscount = async (req, res, next) => {
             return next(new Error("endDate must be after startDate", { cause: 400 }));
         }
 
+        // ... (باقي منطق البحث عن الفئات والمنتجات كما هو في كودك الأصلي) ...
         let categoryId = null;
         let subCategoryId = null;
         let productId = null;
 
         if (discountType === "category") {
-            const category = await CategoryModel.findOne({
-                name: categoryName.trim().toLowerCase(),
-            }).lean().select("_id");
-            if (!category) {
-                return next(new Error("Category not found", { cause: 404 }));
-            }
+            const category = await CategoryModel.findOne({ name: categoryName.trim().toLowerCase() }).lean().select("_id");
+            if (!category) return next(new Error("Category not found", { cause: 404 }));
             categoryId = category._id;
         }
-
         if (discountType === "subCategory") {
-            const subCat = await SubCategoryModel.findOne({
-                name: subCategoryName.trim().toLowerCase(),
-            }).lean().select("_id");
-            if (!subCat) {
-                return next(new Error("SubCategory not found", { cause: 404 }));
-            }
+            const subCat = await SubCategoryModel.findOne({ name: subCategoryName.trim().toLowerCase() }).lean().select("_id");
+            if (!subCat) return next(new Error("SubCategory not found", { cause: 404 }));
             subCategoryId = subCat._id;
         }
-
         if (discountType === "specificProduct") {
-            const product = await ProductsModel.findOne({
-                name: productName.trim().toLowerCase(),
-            }).lean().select("_id");
-            if (!product) {
-                return next(new Error("Product not found", { cause: 404 }));
-            }
+            const product = await ProductsModel.findOne({ name: productName.trim().toLowerCase() }).lean().select("_id");
+            if (!product) return next(new Error("Product not found", { cause: 404 }));
             productId = product._id;
         }
 
@@ -89,11 +85,11 @@ export const createDiscount = async (req, res, next) => {
             endDate: end,
         });
 
-        // ✅ إذا الخصم بدأ من الآن → أعد حساب المنتجات فوراً
-        const now = new Date();
+        // ✅ مقارنة "الآن" يجب أن تكون أيضاً دقيقة
+        const now = new Date(); // السيرفر يتعامل بـ UTC وهذا صحيح لأن التواريخ خزنت بـ UTC المكافئ لتوقيت مصر
+        
         if (start <= now && end >= now) {
             console.log("🔄 Triggering immediate recalculation for new active discount...");
-            // استخدم setImmediate عشان ميبطئش الـ response
             setImmediate(() => {
                 discountScheduler.triggerDiscountRecalculation();
             });
@@ -113,16 +109,15 @@ export const createDiscount = async (req, res, next) => {
 export const deleteDiscount = async (req, res, next) => {
     try {
         const { id } = req.params;
-        
         const discount = await DiscountsModel.findById(id).lean();
         if (!discount) {
             return next(new Error("Discount not found", { cause: 404 }));
         }
 
-        await   DiscountsModel.findByIdAndDelete(id);
+        await DiscountsModel.findByIdAndDelete(id);
 
-        // ✅ إذا الخصم كان نشط → أعد حساب المنتجات فوراً
         const now = new Date();
+        // هنا المقارنة صحيحة لأن both are JS Date Objects
         if (discount.startDate <= now && discount.endDate >= now) {
             console.log("🔄 Triggering recalculation after deleting active discount...");
             setImmediate(() => {
@@ -143,7 +138,6 @@ export const deleteDiscount = async (req, res, next) => {
 export const getAllDiscounts = async (req, res, next) => {
     try {
         const now = new Date();
-
         const discounts = await DiscountsModel.find()
             .populate("category", "name")
             .populate("subCategory", "name")
@@ -162,12 +156,13 @@ export const getAllDiscounts = async (req, res, next) => {
                 category: d.category?.name || null,
                 subCategory: d.subCategory?.name || null,
                 product: d.product?.name || null,
-
                 discountValue: d.discountValue,
                 discountValueType: d.discountValueType,
-
-                startDate: d.startDate,
-                endDate: d.endDate,
+                
+                // ✅ عند العرض، يفضل إرجاع التاريخ كما هو ISO والفرونت إند يحوله لتوقيت المستخدم
+                // أو يمكنك تحويله هنا لتوقيت مصر إذا أردت إجبار العرض بتوقيت مصر
+                startDate: moment(d.startDate).tz(SYSTEM_TIMEZONE).format("MM/DD/YYYY HH:mm"), 
+                endDate: moment(d.endDate).tz(SYSTEM_TIMEZONE).format("MM/DD/YYYY HH:mm"),
 
                 status: isActive ? "active" : isExpired ? "expired" : "upcoming",
                 isActive,

@@ -8,9 +8,25 @@ import { findById, findByIdAndDelete } from "../../DB/DB.Service.js";
 /* ============================================================
     ✔ 1) CREATE PRODUCT (Fast + Clean)
 ============================================================ */
+/* ============================================================
+    ✔ 1) CREATE PRODUCT
+============================================================ */
 export const createProduct = async (req, res, next) => {
     const { name, price, mainQuantity, quantityToClient, category, subCategory } = req.body;
+    const trimmedName = name.trim();
 
+    // ⛔️ Check 1: Name Duplication (Required)
+    const existingProductByName = await Product.findOne({ name: trimmedName });
+    if (existingProductByName) {
+        return next(
+            new Error(
+                `هذا المنتج  موجود عندك بالفعل. إذا أردت أن تقوم بأي تعديل اذهب إليه عن طريق نفس هذا الاسم.`,
+                { cause: 409 } // Conflict
+            )
+        );
+    }
+
+    // ⛔️ Check 2: Images Availability
     if (!req.files?.length) {
         return next(new Error("Images are required", { cause: 400 }));
     }
@@ -32,7 +48,7 @@ export const createProduct = async (req, res, next) => {
     if (!subCategoryDoc)
         return next(new Error("SubCategory not found or does NOT belong to that category", { cause: 404 }));
 
-    // 3) Uploaded images already available from multer
+    // 3) Prepare Images for DB
     const images = req.files.map(file => ({
         secure_url: file.path,
         public_id: file.filename
@@ -40,7 +56,7 @@ export const createProduct = async (req, res, next) => {
 
     // 4) Create
     const product = await Product.create({
-        name,
+        name: trimmedName,
         price,
         mainQuantity,
         quantityToClient,

@@ -8,17 +8,16 @@ import * as AuthValidations from "./Auth.validation.js";
 
 const controller = Router();
 
-controller.post("/register",validation(AuthValidations.signUpValidation) ,AuthService.Register);
-controller.post("/login",validation(AuthValidations.loginValidation) ,AuthService.Login);
+controller.post("/register", validation(AuthValidations.signUpValidation), AuthService.Register);
+controller.post("/login", validation(AuthValidations.loginValidation), AuthService.Login);
 
-controller.get(
-    "/confirm-email",
-    validation(AuthValidations.confirmEmailValidation),
+controller.post(
+    "/refresh-token",
     authentication({ tokenType: tokenTypeEnum.refresh }),
     AuthService.refreshToken
-)
+);
 
-controller.patch("/confirm-email",AuthService.confirmEmail)
+controller.patch("/confirm-email", AuthService.confirmEmail)
 
 controller.patch(
     "/forgot-password",
@@ -38,5 +37,23 @@ controller.post(
     authentication({ tokenType: tokenTypeEnum.access }),
     AuthService.logout
 )
+
+controller.patch(
+    "/change-password",
+    validation(AuthValidations.changePasswordValidation),
+    // create middleware function print " hi "
+    (req, res, next) => {
+        console.log("hi11");
+        next();
+    },
+    authentication({ tokenType: tokenTypeEnum.access }),
+    // create middleware function print " hi "
+    (req, res, next) => {
+        console.log("hi22");
+        next();
+    },
+    AuthService.changePassword
+);
+
 
 export default controller;

@@ -14,6 +14,14 @@ const router = Router();
 /* ============================================================
     ✔ CREATE DISCOUNT
 ============================================================ */
+// router.post(
+//     "/createDiscount",
+//     authentication({ tokenType: tokenTypeEnum.access }),
+//     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
+//     validation(DiscountsValidation.createDiscountValidation),
+//     DiscountsService.createDiscount
+// );
+
 router.post(
     "/createDiscount",
     authentication({ tokenType: tokenTypeEnum.access }),
@@ -21,6 +29,7 @@ router.post(
     validation(DiscountsValidation.createDiscountValidation),
     DiscountsService.createDiscount
 );
+
 
 /* ============================================================
     ✔ DELETE DISCOUNT
@@ -38,8 +47,8 @@ router.delete(
 ============================================================ */
 router.get(
     "/getAllDiscounts",
-    authentication({ tokenType: tokenTypeEnum.access }),
-    authorization({ accessRole: endpoints.everyOne }),
+    // authentication({ tokenType: tokenTypeEnum.access }),
+    // authorization({ accessRole: endpoints.everyOne }),
     DiscountsService.getAllDiscounts
 );
 

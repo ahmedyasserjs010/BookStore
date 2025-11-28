@@ -1,5 +1,3 @@
-// src/Modules/DiscountSettings/DiscountSettings.validation.js
-
 import joi from "joi";
 
 import { generalFields } from "../../Middlewares/validation.middleware.js";
@@ -14,9 +12,9 @@ export const updatePriorityModeValidation = {
         priorityMode: joi
             .string()
             .valid(
+                // تم حذف MixedMode ليتوافق مع التغييرات في الموديل
                 discountModeEnum.HighestDiscountWins,
-                discountModeEnum.ClosestDiscountWins,
-                discountModeEnum.MixedMode
+                discountModeEnum.ClosestDiscountWins
             )
             .required()
             .messages({
