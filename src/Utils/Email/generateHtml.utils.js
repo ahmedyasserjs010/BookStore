@@ -1,12 +1,15 @@
 export const template = (code, firstName, subject) => `<!DOCTYPE html>
-<html>
+<html lang="ar" dir="rtl">
 <head>
+  <meta charset="UTF-8" />
   <style>
     body {
       font-family: Arial, sans-serif;
       margin: 0;
       padding: 0;
       background-color: #f4f4f4;
+      direction: rtl;
+      text-align: right;
     }
     .email-container {
       max-width: 600px;
@@ -17,7 +20,7 @@ export const template = (code, firstName, subject) => `<!DOCTYPE html>
       overflow: hidden;
     }
     .email-header {
-      background-color: #007BFF;
+      background-color: #ff8000;
       color: #ffffff;
       text-align: center;
       padding: 20px;
@@ -29,24 +32,24 @@ export const template = (code, firstName, subject) => `<!DOCTYPE html>
     .email-body {
       padding: 20px;
       color: #333333;
-      line-height: 1.6;
+      line-height: 1.8;
     }
     .email-body h2 {
       margin-top: 0;
-      color: #007BFF;
+      color: #ff6800;
     }
     .activation-button {
       display: inline-block;
-      background-color: #007BFF;
+      background-color: #ff7000;
       color: #ffffff !important;
       text-decoration: none;
-      padding: 10px 20px;
-      border-radius: 5px;
-      font-size: 16px;
+      padding: 12px 25px;
+      border-radius: 6px;
+      font-size: 18px;
       margin: 20px 0;
     }
     .activation-button:hover {
-      background-color: #0056b3;
+      background-color: #ff700090;
     }
     .email-footer {
       text-align: center;
@@ -54,10 +57,6 @@ export const template = (code, firstName, subject) => `<!DOCTYPE html>
       background-color: #f4f4f4;
       font-size: 14px;
       color: #777777;
-    }
-    .email-footer a {
-      color: #007BFF;
-      text-decoration: none;
     }
   </style>
 </head>
@@ -67,15 +66,22 @@ export const template = (code, firstName, subject) => `<!DOCTYPE html>
       <h1>${subject}</h1>
     </div>
     <div class="email-body">
-      <h2>Hello ${firstName},</h2>
-      <p>Thank you for signing up with Route Academy. To complete your registration and start using your account, please get code to activate your account:</p>
+      <h2>مرحبًا ${firstName} العزيز،</h2>
+      <p>
+        نشكرك على إنشاء حسابك في متجر <strong>التحف والهدايا الراقية</strong>. لإتمام عملية التسجيل
+        وتفعيل حسابك، يُرجى استخدام رمز التفعيل الموضح أدناه:
+      </p>
+
       <h2 class="activation-button">${code}</h2>
-      <p>If you did not sign up for this account, please ignore this email.</p>
-      <p>Best regards,<br>Sara7a Application Team</p>
-    </div>
-    <div class="email-footer">
-      <p>&copy; 2024 Route Academy. All rights reserved.</p>
-      <p><a href="[SupportLink]">Contact Support</a> | <a href="[UnsubscribeLink]">Unsubscribe</a></p>
+
+      <p>
+        إذا لم تقم بإنشاء هذا الحساب، يمكنك تجاهل هذه الرسالة بأمان.
+      </p>
+
+      <p>
+        مع أطيب التحيات،<br />
+        فريق متجر التحف والهدايا الراقية
+      </p>
     </div>
   </div>
 </body>
