@@ -14,6 +14,11 @@ import wishlistRouter from "./Modules/Wishlist/Wishlist.controller.js";
 import sliderRouter from "./Modules/Slider/Slider.controller.js";
 import discountScheduler from "./Utils/Discount/discountScheduler.utils.js";
 import statisticsController from "./Modules/DashboardInfo/Statistics.controller.js";
+import questionsAnswersRouter from "./Modules/QuestionsAnswers/QuestionsAnswers.controller.js";
+import storeDescriptionRouter from "./Modules/StoreDescription/StoreDescription.controller.js";
+import shippingAndReturnsRouter from "./Modules/ShippingAndReturns/ShippingAndReturns.controller.js";
+import termsOfUseRouter from "./Modules/TermsOfUse/TermsOfUse.controller.js";
+import privacyPolicyRouter from "./Modules/PrivacyPolicy/PrivacyPolicy.controller.js";
 import { corsOptions } from "./Utils/cors/cors.js";
 
 const bootstrap = async (app, express) => {
@@ -40,6 +45,11 @@ const bootstrap = async (app, express) => {
     app.use("/api/wishlist", wishlistRouter);
     app.use("/api/slider", sliderRouter);
     app.use("/api/statistics", statisticsController);
+    app.use("/api/qa", questionsAnswersRouter);
+    app.use("/api/description", storeDescriptionRouter);
+    app.use("/api/shipping-returns", shippingAndReturnsRouter);
+    app.use("/api/terms-of-use", termsOfUseRouter);
+    app.use("/api/privacy-policy", privacyPolicyRouter);
 
     app.all('/*dummy', (req, res, next) => {
         return next(new Error("Route not found", { cause: 404 }));

@@ -28,6 +28,18 @@ const storage = new CloudinaryStorage({
       };
     }
 
+    // Check if this is a category upload
+    if (req.baseUrl && req.baseUrl.includes('/category')) {
+      console.log('✅ Detected category upload');
+      return {
+        folder: "Ecommerce/categories",
+        allowed_formats: ["jpg", "jpeg", "png", "webp"],
+        transformation: [
+          { quality: "auto", fetch_format: "auto" }
+        ],
+      };
+    }
+
     // Default: Product upload
     console.log('✅ Detected product upload');
     const categoryName =

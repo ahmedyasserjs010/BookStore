@@ -2,6 +2,7 @@ import { Router } from "express";
 import { authentication, authorization } from "../../Middlewares/authintication.middleware.js";
 import { tokenTypeEnum } from "../../Middlewares/authintication.middleware.js";
 import { validation } from "../../Middlewares/validation.middleware.js";
+import { uploadCloud } from "../../Middlewares/uploadCloud.middleware.js";
 import * as CategoryService from "./Category.service.js";
 import * as CategoryValidations from "./Category.validation.js";
 import { endpoints } from "../User/User.authentication.js";
@@ -12,6 +13,7 @@ controller.post(
     "/createCategory",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
+    uploadCloud.single("image"),
     validation(CategoryValidations.createCategoryValidation),
     CategoryService.createCategory
 );
@@ -23,7 +25,7 @@ controller.get(
 
 
 controller.get(
-    "/getAllCategories",    
+    "/getAllCategories",
 
     CategoryService.getAllCategories
 );
@@ -38,6 +40,7 @@ controller.put(
     "/updateCategory/:id",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
+    uploadCloud.single("image"),
     validation(CategoryValidations.createCategoryValidation),
     CategoryService.updateCategory
 );

@@ -221,3 +221,46 @@ export const removeAdmin = async (req, res, next) => {
     });
 };
 
+//SECTION - Get All Users (Grouped or List)
+export const getAllUsers = async (req, res, next) => {
+    // 1. جلب جميع المستخدمين من قاعدة البيانات
+    const users = await UserModel.find({});
+
+    // 2. تجهيز مصفوفات لتصنيف المستخدمين حسب النوع (اختياري، يمكنك إرجاعهم كقائمة واحدة)
+    const groupedUsers = {
+        superAdmin: [],
+        admin: [],
+        user: []
+    };
+
+    // 3. المرور على المستخدمين لفك تشفير الهاتف وتوزيعهم
+    users.forEach(user => {
+        const userData = user.toObject(); // تحويل المستند لكائن عادي للتعديل عليه
+        
+        // فك تشفير الهاتف إذا كان مشفراً
+        if (userData.phone) {
+            try {
+                userData.phone = decrypt(userData.phone);
+            } catch (error) {
+                // في حال كان الهاتف غير مشفر أو حدث خطأ نتجاوزه
+            }
+        }
+
+        // إخفاء كلمة المرور والـ OTP للأمان
+        delete userData.password;
+        delete userData.confirmEmailOTP;
+        delete userData.forgetPasswordOTP;
+
+        // إضافة المستخدم للقائمة المناسبة حسب دوره
+        if (groupedUsers[userData.role]) {
+            groupedUsers[userData.role].push(userData);
+        }
+    });
+
+    return successResponse({
+        res,
+        statusCode: 200,
+        message: "All users fetched successfully",
+        data: { allUsers: groupedUsers }
+    });
+};

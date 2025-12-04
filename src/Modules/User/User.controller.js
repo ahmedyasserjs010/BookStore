@@ -29,7 +29,7 @@ controller.post(
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyBySuperAdmin }),
     userService.makeAdmin
-)
+);
 
 controller.post(
     "/remove-admin",
@@ -37,7 +37,7 @@ controller.post(
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyBySuperAdmin }),
     userService.removeAdmin
-)
+);
 
 controller.delete(
     "/delete-user/:userId",
@@ -45,7 +45,7 @@ controller.delete(
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
     userService.hardDeleteUser
-)
+);
 
 controller.post(
     "/update-password",
@@ -53,9 +53,16 @@ controller.post(
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.everyOne }),  
     userService.updatePassword
-)
+);
 
 
+controller.get(
+    "/get-all-users",
+    validation(userValidations.tokenValidation), // نتحقق من التوكن فقط
+    authentication({ tokenType: tokenTypeEnum.access }),
+    authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }), // السماح للأدمن والسوبر أدمن فقط
+    userService.getAllUsers
+);
 
 
 export default controller;

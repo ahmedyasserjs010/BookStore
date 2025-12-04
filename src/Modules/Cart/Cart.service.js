@@ -106,6 +106,16 @@ export const getUserCart = async (req, res, next) => {
         });
     }
 
+    // ✅ Filter out items with deleted products (where Products is null)
+    const originalLength = cart.items.length;
+    cart.items = cart.items.filter(item => item.Products !== null);
+
+    // ✅ Save cart if any items were removed
+    if (cart.items.length !== originalLength) {
+        await cart.save();
+        console.log(`🧹 Cleaned ${originalLength - cart.items.length} deleted product(s) from cart`);
+    }
+
     return successResponse({
         res,
         statusCode: 200,

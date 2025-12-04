@@ -68,7 +68,7 @@ export const template = (code, firstName, subject) => `<!DOCTYPE html>
     <div class="email-body">
       <h2>مرحبًا ${firstName} العزيز،</h2>
       <p>
-        نشكرك على إنشاء حسابك في متجر <strong>التحف والهدايا الراقية</strong>. لإتمام عملية التسجيل
+        نشكرك على إنشاء حسابك في متجر <strong>ريو ماكس ( RIOMax )</strong>. لإتمام عملية التسجيل
         وتفعيل حسابك، يُرجى استخدام رمز التفعيل الموضح أدناه:
       </p>
 

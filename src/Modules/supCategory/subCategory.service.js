@@ -1,5 +1,6 @@
-import Category from "../../DB/models/Category.model.js";
+    import Category from "../../DB/models/Category.model.js";
 import SubCategory from "../../DB/models/SubCategory.model.js";
+import Product from "../../DB/models/Products.model.js";
 import { successResponse } from "../../Utils/successResponse.utils.js";
 import { findById, findByIdAndDelete } from "../../DB/DB.Service.js";
 
@@ -9,7 +10,7 @@ import { findById, findByIdAndDelete } from "../../DB/DB.Service.js";
 ============================================================ */
 export const createSubCategory = async (req, res, next) => {
     // نأخذ مصفوفة الأسماء بدلاً من اسم واحد
-    const { categoryName, names } = req.body; 
+    const { categoryName, names } = req.body;
 
     // 1) Find Category (القسم الرئيسي)
     const category = await Category.findOne({
@@ -166,14 +167,31 @@ export const updateSubCategory = async (req, res, next) => {
 };
 
 /* ============================================================
-   DELETE SUBCATEGORY
+   DELETE SUBCATEGORY - مع التحقق من المنتجات ✅
 ============================================================ */
 export const deleteSubCategory = async (req, res, next) => {
     const { id } = req.params;
 
+    // 1) التحقق من وجود الـ SubCategory
     const sub = await findById({ model: SubCategory, id });
-    if (!sub) return next(new Error("Sub-category not found", { cause: 404 }));
+    if (!sub) {
+        return next(new Error("Sub-category not found", { cause: 404 }));
+    }
 
+    // 2) ✅ التحقق من وجود منتجات مرتبطة بهذه الفئة الفرعية
+    const productsCount = await Product.countDocuments({ subCategory: id });
+
+    if (productsCount > 0) {
+        return next(
+            new Error(
+                `
+                لا يمكن حذف هذه الفئة الفرعية لأنها تحتوي على منتج. قم بحذف أو نقل المنتجات أولاً.`,
+                { cause: 400 }
+            )
+        );
+    }
+
+    // 3) الحذف إذا لم توجد منتجات
     await findByIdAndDelete({ model: SubCategory, id });
 
     return successResponse({

@@ -1,6 +1,6 @@
 // Category.service.js
 import Category from "../../DB/models/Category.model.js";
-// import asyncHandler from "../../Utils/asyncHandler.utils.js";
+import { cloudinary } from "../../Utils/Cloudinary/cloudinary.utils.js";
 import { successResponse } from "../../Utils/successResponse.utils.js";
 import { findById, findByIdAndDelete } from "../../DB/DB.Service.js";
 import SubCategoryModel from "../../DB/models/SubCategory.model.js";
@@ -8,15 +8,26 @@ import SubCategoryModel from "../../DB/models/SubCategory.model.js";
 // --------------------
 // CREATE CATEGORY
 // --------------------
-export const createCategory =async (req, res, next) => {
+export const createCategory = async (req, res, next) => {
     const { name } = req.body;
 
     const exists = await Category.findOne({ name: name.trim().toLowerCase() });
     if (exists) return next(new Error("Category already exists", { cause: 409 }));
 
-    const category = await Category.create({
+    // Prepare category data
+    const categoryData = {
         name: name.trim().toLowerCase()
-    });
+    };
+
+    // If image is uploaded, add it to category data
+    if (req.file) {
+        categoryData.image = {
+            secure_url: req.file.path,
+            public_id: req.file.filename
+        };
+    }
+
+    const category = await Category.create(categoryData);
 
     return successResponse({
         res,
@@ -31,13 +42,13 @@ export const createCategory =async (req, res, next) => {
 // --------------------
 export const getCategoriesWithSubCategories = async (req, res, next) => {
     const categories = await Category.find().lean();
-    
+
     // نجيب الـ subcategories يدوي
     for (let category of categories) {
-        const subs = await SubCategoryModel.find({ 
-            category: category._id 
+        const subs = await SubCategoryModel.find({
+            category: category._id
         }).select("name createdAt").lean();
-        
+
         category.subCategories = subs;
     }
 
@@ -52,9 +63,9 @@ export const getCategoriesWithSubCategories = async (req, res, next) => {
 // --------------------
 // GET ALL only CATEGORIES 
 // --------------------
-export const getAllCategories = async (req, res) => { 
+export const getAllCategories = async (req, res) => {
     const categories = await Category.find().lean();
-    
+
     return successResponse({
         res,
         statusCode: 200,
@@ -98,6 +109,21 @@ export const updateCategory = async (req, res, next) => {
     if (exists) return next(new Error("Category name already exists", { cause: 409 }));
 
     category.name = name.trim().toLowerCase();
+
+    // Handle image update
+    if (req.file) {
+        // Delete old image if exists
+        if (category.image?.public_id) {
+            await cloudinary.uploader.destroy(category.image.public_id).catch(() => { });
+        }
+
+        // Set new image
+        category.image = {
+            secure_url: req.file.path,
+            public_id: req.file.filename
+        };
+    }
+
     await category.save();
 
     return successResponse({
@@ -128,6 +154,11 @@ export const deleteCategory = async (req, res, next) => {
                 cause: 400
             })
         );
+    }
+
+    // Delete image from Cloudinary if exists
+    if (category.image?.public_id) {
+        await cloudinary.uploader.destroy(category.image.public_id).catch(() => { });
     }
 
     await findByIdAndDelete({ model: Category, id });
