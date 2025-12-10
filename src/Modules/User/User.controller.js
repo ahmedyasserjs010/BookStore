@@ -4,6 +4,7 @@ import { authentication, authorization, tokenTypeEnum } from "../../Middlewares/
 import { endpoints } from "./User.authentication.js";
 import { validation } from "../../Middlewares/validation.middleware.js";
 import * as userValidations from "./User.validation.js";
+import { canView, canDelete } from "../../Middlewares/checkPermission.middleware.js";
 
 const controller = Router();
 
@@ -44,6 +45,7 @@ controller.delete(
     validation(userValidations.deleteUserValidation),
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
+    canDelete('users'),
     userService.hardDeleteUser
 );
 
@@ -51,7 +53,7 @@ controller.post(
     "/update-password",
     validation(userValidations.updatePasswordValidation),
     authentication({ tokenType: tokenTypeEnum.access }),
-    authorization({ accessRole: endpoints.everyOne }),  
+    authorization({ accessRole: endpoints.everyOne }),
     userService.updatePassword
 );
 
@@ -61,8 +63,35 @@ controller.get(
     validation(userValidations.tokenValidation), // نتحقق من التوكن فقط
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }), // السماح للأدمن والسوبر أدمن فقط
+    canView('users'),
     userService.getAllUsers
 );
 
+//SECTION - Create Admin User (SuperAdmin only)
+controller.post(
+    "/create-admin",
+    validation(userValidations.createAdminValidation),
+    authentication({ tokenType: tokenTypeEnum.access }),
+    authorization({ accessRole: endpoints.onlyBySuperAdmin }),
+    userService.createAdminUser
+);
+
+//SECTION - Update Admin Permissions (SuperAdmin only)
+controller.put(
+    "/update-permissions/:userId",
+    validation(userValidations.updatePermissionsValidation),
+    authentication({ tokenType: tokenTypeEnum.access }),
+    authorization({ accessRole: endpoints.onlyBySuperAdmin }),
+    userService.updateAdminPermissions
+);
+
+//SECTION - Update User (SuperAdmin only, admin-created users)
+controller.put(
+    "/update-user/:userId",
+    validation(userValidations.updatePermissionsValidation), // Reuse same validation for now
+    authentication({ tokenType: tokenTypeEnum.access }),
+    authorization({ accessRole: endpoints.onlyBySuperAdmin }),
+    userService.updateUser
+);
 
 export default controller;

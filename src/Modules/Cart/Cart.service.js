@@ -17,17 +17,17 @@ export const addToCart = async (req, res, next) => {
     });
 
     if (!product) {
-        return next(new Error("Product not found", { cause: 404 }));
+        return next(new Error("المنتج غير موجود", { cause: 404 }));
     }
 
     // ✅ Check if product is in stock
     if (product.mainQuantity < quantity) {
-        return next(new Error(`Only ${product.mainQuantity} items available in stock`, { cause: 400 }));
+        return next(new Error(`متاح فقط ${product.mainQuantity} قطعة في المخزون`, { cause: 400 }));
     }
 
     // ✅ Check quantityToClient limit
     if (product.quantityToClient && quantity > product.quantityToClient) {
-        return next(new Error(`Max limit per customer is ${product.quantityToClient}`, { cause: 400 }));
+        return next(new Error(`الحد الأقصى للعميل ${product.quantityToClient} قطعة`, { cause: 400 }));
     }
 
     // ✅ Find user's cart
@@ -53,11 +53,11 @@ export const addToCart = async (req, res, next) => {
             const newQuantity = existingItem.quantity + quantity;
 
             if (product.mainQuantity < newQuantity) {
-                return next(new Error(`Cannot add more. Only ${product.mainQuantity} items available`, { cause: 400 }));
+                return next(new Error(`لا يمكن إضافة المزيد. متاح فقط ${product.mainQuantity} قطعة`, { cause: 400 }));
             }
 
             if (product.quantityToClient && newQuantity > product.quantityToClient) {
-                return next(new Error(`Cannot add more. Max limit is ${product.quantityToClient}`, { cause: 400 }));
+                return next(new Error(`لا يمكن إضافة المزيد. الحد الأقصى ${product.quantityToClient} قطعة`, { cause: 400 }));
             }
 
             existingItem.quantity = newQuantity;
@@ -75,7 +75,7 @@ export const addToCart = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Product added to cart successfully 🛒",
+        message: "تمت إضافة المنتج إلى السلة بنجاح 🛒",
         data: { cart },
     });
 };
@@ -101,7 +101,7 @@ export const getUserCart = async (req, res, next) => {
         return successResponse({
             res,
             statusCode: 200,
-            message: "Cart is empty",
+            message: "السلة فارغة",
             data: { cart: { items: [] } },
         });
     }
@@ -119,7 +119,7 @@ export const getUserCart = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Cart retrieved successfully",
+        message: "تم جلب السلة بنجاح",
         data: { cart },
     });
 };
@@ -138,17 +138,17 @@ export const updateCartItemQuantity = async (req, res, next) => {
     });
 
     if (!product) {
-        return next(new Error("Product not found", { cause: 404 }));
+        return next(new Error("المنتج غير موجود", { cause: 404 }));
     }
 
     // ✅ Check if requested quantity is available
     if (product.mainQuantity < quantity) {
-        return next(new Error(`Only ${product.mainQuantity} items available in stock`, { cause: 400 }));
+        return next(new Error(`متاح فقط ${product.mainQuantity} قطعة في المخزون`, { cause: 400 }));
     }
 
     // ✅ Check quantityToClient limit
     if (product.quantityToClient && quantity > product.quantityToClient) {
-        return next(new Error(`Max limit per customer is ${product.quantityToClient}`, { cause: 400 }));
+        return next(new Error(`الحد الأقصى للعميل ${product.quantityToClient} قطعة`, { cause: 400 }));
     }
 
     // ✅ Find user's cart
@@ -158,7 +158,7 @@ export const updateCartItemQuantity = async (req, res, next) => {
     });
 
     if (!cart) {
-        return next(new Error("Cart not found", { cause: 404 }));
+        return next(new Error("السلة غير موجودة", { cause: 404 }));
     }
 
     // ✅ Check if product exists in cart
@@ -167,7 +167,7 @@ export const updateCartItemQuantity = async (req, res, next) => {
     );
 
     if (!existingItem) {
-        return next(new Error("Product not found in cart", { cause: 404 }));
+        return next(new Error("المنتج غير موجود في السلة", { cause: 404 }));
     }
 
     // ✅ Update quantity
@@ -180,7 +180,7 @@ export const updateCartItemQuantity = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Cart updated successfully 🔄",
+        message: "تم تحديث السلة بنجاح 🔄",
         data: { cart },
     });
 };
@@ -199,7 +199,7 @@ export const removeFromCart = async (req, res, next) => {
     });
 
     if (!cart) {
-        return next(new Error("Cart not found", { cause: 404 }));
+        return next(new Error("السلة غير موجودة", { cause: 404 }));
     }
 
     // ✅ Check if product exists in cart
@@ -208,7 +208,7 @@ export const removeFromCart = async (req, res, next) => {
     );
 
     if (itemIndex === -1) {
-        return next(new Error("Product not found in cart", { cause: 404 }));
+        return next(new Error("المنتج غير موجود في السلة", { cause: 404 }));
     }
 
     // ✅ Remove item from cart
@@ -221,7 +221,7 @@ export const removeFromCart = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Product removed from cart successfully 🗑️",
+        message: "تم إزالة المنتج من السلة بنجاح 🗑️",
         data: { cart },
     });
 };
@@ -241,13 +241,13 @@ export const clearCart = async (req, res, next) => {
     });
 
     if (!cart) {
-        return next(new Error("Cart not found", { cause: 404 }));
+        return next(new Error("السلة غير موجودة", { cause: 404 }));
     }
 
     return successResponse({
         res,
         statusCode: 200,
-        message: "Cart cleared successfully 🧹",
+        message: "تم تفريغ السلة بنجاح 🧹",
         data: { cart },
     });
 };

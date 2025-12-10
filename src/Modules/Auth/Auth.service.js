@@ -14,12 +14,12 @@ export const Register = async (req, res, next) => {
     const { name, email, password, confirmPassword, phone, role } = req.body;
 
     if (!email || !password || !name || !confirmPassword || !phone) {
-        return next(new Error("All fields are required", { cause: 400 }));
+        return next(new Error("جميع الحقول مطلوبة", { cause: 400 }));
     }
 
     let user = await findOne({ model: UserModel, filter: { email } });
     if (user) {
-        return next(new Error("User already exists", { cause: 409 }));
+        return next(new Error("المستخدم موجود بالفعل", { cause: 409 }));
     }
 
     //ANCHOR - Hash password
@@ -48,7 +48,7 @@ export const Register = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "User registered successfully 🙋🏻‍♂️",
+        message: "تم تسجيل المستخدم بنجاح 🙋🏻‍♂️",
         data: newUser,
     });
 }
@@ -57,23 +57,23 @@ export const Login = async (req, res, next) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-        return next(new Error("All fields are required", { cause: 400 }));
+        return next(new Error("جميع الحقول مطلوبة", { cause: 400 }));
     }
 
     const user = await findOne({ model: UserModel, filter: { email } });
     if (!user) {
-        return next(new Error("User not found", { cause: 404 }));
+        return next(new Error("المستخدم غير موجود", { cause: 404 }));
     }
 
     //ANCHOR - compare password
     const isPasswordMatch = await compare({ plainText: password, hash: user.password });
     if (!isPasswordMatch) {
-        return next(new Error("Invalid password", { cause: 401 }));
+        return next(new Error("كلمة المرور غير صحيحة", { cause: 401 }));
     }
 
     //ANCHOR - check Confirmation Email OTP
     if (!user.confirmEmail) {
-        return next(new Error("Please confirm your email first", { cause: 401 }));
+        return next(new Error("يرجى تأكيد بريدك الإلكتروني أولاً", { cause: 401 }));
     }
 
     // ✅ 5. حدد التوقيع المناسب بناءً على الدور
@@ -83,7 +83,7 @@ export const Login = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Login successfully 🎉",
+        message: "تم تسجيل الدخول بنجاح 🎉",
         data: { newCredentials },
     });
 }
@@ -96,7 +96,7 @@ export const refreshToken = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Refresh token generated successfully",
+        message: "تم إنشاء رمز التحديث بنجاح",
         data: { newCredentials },
     });
 }
@@ -114,12 +114,12 @@ export const confirmEmail = async (req, res, next) => {
     });
 
     if (!user) {
-        return next(new Error("User not found or email already confirmed", { cause: 404 }));
+        return next(new Error("المستخدم غير موجود أو البريد مؤكد بالفعل", { cause: 404 }));
     }
     //ANCHOR - compare otp
     const isOtpMatch = await compare({ plainText: otp, hash: user.confirmEmailOTP });
     if (!isOtpMatch) {
-        return next(new Error("Invalid OTP", { cause: 400 }));
+        return next(new Error("رمز التحقق غير صحيح", { cause: 400 }));
     }
 
     await updateOne({
@@ -135,7 +135,7 @@ export const confirmEmail = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Email confirmed successfully",
+        message: "تم تأكيد البريد الإلكتروني بنجاح",
     });
 }
 
@@ -157,7 +157,7 @@ export const forgotPassword = async (req, res, next) => {
     });
 
     if (!user) {
-        return next(new Error("User not found, or email not confirmed", { cause: 404 }));
+        return next(new Error("المستخدم غير موجود أو البريد غير مؤكد", { cause: 404 }));
     }
 
     //ANCHOR - Send Email
@@ -170,7 +170,7 @@ export const forgotPassword = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Check your email to reset your password ."
+        message: "تفقد بريدك الإلكتروني لإعادة تعيين كلمة المرور"
     });
 }
 
@@ -187,12 +187,12 @@ export const resetPassword = async (req, res, next) => {
     });
 
     if (!user) {
-        return next(new Error("Invalid Account", { cause: 404 }));
+        return next(new Error("حساب غير صالح", { cause: 404 }));
     }
 
     //ANCHOR - Compare OTP
     if (!await compare({ plainText: otp, hash: user.forgetPasswordOTP })) {
-        return next(new Error("Invalid OTP", { cause: 400 }));
+        return next(new Error("رمز التحقق غير صحيح", { cause: 400 }));
     }
 
     //ANCHOR - New Hashing Password
@@ -212,14 +212,14 @@ export const resetPassword = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Password reset successfully 🔐 ."
+        message: "تم إعادة تعيين كلمة المرور بنجاح 🔐"
     });
 }
 
 export const logout = async (req, res, next) => {
     const { flag } = req.body;
     let status = 200;
-    let message = "Logged out successfully ✅"; // default message
+    let message = "تم تسجيل الخروج بنجاح ✅"; // default message
 
     switch (flag) {
         case logoutEnum.logoutFromAllDevices:
@@ -230,7 +230,7 @@ export const logout = async (req, res, next) => {
                     changeCradentialsTime: Date.now(),
                 },
             });
-            message = "Logged out from all devices successfully ✅";
+            message = "تم تسجيل الخروج من جميع الأجهزة بنجاح ✅";
             break;
 
         case logoutEnum.logout:
@@ -245,11 +245,11 @@ export const logout = async (req, res, next) => {
                 }]
             });
             status = 201;
-            message = "Logged out successfully ✅";
+            message = "تم تسجيل الخروج بنجاح ✅";
             break;
 
         default:
-            message = "You are still logged in 😴";
+            message = "لا تزال مسجل الدخول 😴";
             break;
     }
 
@@ -266,12 +266,12 @@ export const changePassword = async (req, res, next) => {
 
     // 1) تأكد من وجود كل الداتا
     if (!oldPassword || !newPassword || !newConfirmPassword) {
-        return next(new Error("All fields are required", { cause: 400 }));
+        return next(new Error("جميع الحقول مطلوبة", { cause: 400 }));
     }
 
     // 2) تأكيد تطابق الباسورد الجديد
     if (newPassword !== newConfirmPassword) {
-        return next(new Error("Confirm password must match the new password", { cause: 400 }));
+        return next(new Error("تأكيد كلمة المرور يجب أن يتطابق مع كلمة المرور الجديدة", { cause: 400 }));
     }
 
     // 3) هات اليوزر من req.user (من الميدل وير)
@@ -281,7 +281,7 @@ export const changePassword = async (req, res, next) => {
     });
 
     if (!user) {
-        return next(new Error("User not found", { cause: 404 }));
+        return next(new Error("المستخدم غير موجود", { cause: 404 }));
     }
 
     // 4) تأكيد صحة الباسورد القديم
@@ -291,7 +291,7 @@ export const changePassword = async (req, res, next) => {
     });
 
     if (!isOldPasswordCorrect) {
-        return next(new Error("Old password is incorrect", { cause: 401 }));
+        return next(new Error("كلمة المرور القديمة غير صحيحة", { cause: 401 }));
     }
 
     // 5) منع استخدام نفس الباسورد الحالي
@@ -301,7 +301,7 @@ export const changePassword = async (req, res, next) => {
     });
 
     if (isSamePassword) {
-        return next(new Error("New password must be different from the old password", { cause: 400 }));
+        return next(new Error("كلمة المرور الجديدة يجب أن تكون مختلفة عن كلمة المرور القديمة", { cause: 400 }));
     }
 
     // 6) هاش باسورد الجديد
@@ -321,6 +321,6 @@ export const changePassword = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Password changed successfully 🔐",
+        message: "تم تغيير كلمة المرور بنجاح 🔐",
     });
 };

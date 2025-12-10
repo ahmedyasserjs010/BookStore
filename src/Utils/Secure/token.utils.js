@@ -30,7 +30,7 @@ export const verifyToken = ({ token = "", signature }) => {
 
 export const getSignature = async ({ signatureLevel = signatureEnum.user }) => {
     let signature = { accessSignature: undefined, refreshSignature: undefined };
-    
+
     switch (signatureLevel) {
         case signatureEnum.admin:
             signature.accessSignature = process.env.ACCESS_JWT_SIGNATURE_ADMIN;
@@ -47,12 +47,12 @@ export const getSignature = async ({ signatureLevel = signatureEnum.user }) => {
         default:
             throw new Error("Invalid signature level"); // ✅ رمي error بدلاً من console.log
     }
-    
+
     // ✅ التحقق من أن الـ signatures موجودة في .env
     if (!signature.accessSignature || !signature.refreshSignature) {
         throw new Error("JWT signatures not found in environment variables");
     }
-    
+
     return signature;
 }
 
@@ -77,20 +77,31 @@ export const getNewTokenCradentials = async (user) => {
 
     //ANCHOR - Generate jti
     const jwtid = nanoid();
+
+    // Prepare payload with permissions for admin users
+    const payload = {
+        id: user._id,
+        role: user.role,
+        name: user.name,
+        ...(user.role === roleEnum.admin && user.permissions ? { permissions: user.permissions } : {}),
+        ...(user.jobTitle ? { jobTitle: user.jobTitle } : {})
+    };
+
     //ANCHOR -  this is work by three things => (⁡⁣⁣⁢payload⁡, ⁡⁣⁢⁣signature⁡, ⁡⁢⁣⁣options⁡)
     const accessToken = signToken({
-        payload: { id: user._id , role: user.role , name: user.name },
+        payload,
         signature: signature.accessSignature,
         options: { subject: "Authentication", expiresIn: process.env.JWT_ACCESS_TOKEN_EXPIRY, jwtid }
     });
 
     const refreshToken = signToken({ //ANCHOR - refresh token it work to generate new access token if old access token expire
-        payload: { id: user._id , role: user.role , name: user.name },
+        payload,
         signature: signature.refreshSignature,
         options: { subject: "Authentication", expiresIn: process.env.JWT_REFRESH_TOKEN_EXPIRY, jwtid }
     });
 
-    return { accessToken, refreshToken, 
+    return {
+        accessToken, refreshToken,
         // jwtid 
     };
 }

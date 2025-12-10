@@ -23,9 +23,10 @@ const UserModel = new mongoose.Schema({
     },
     email: {
         type: String,
-        required: true,
+        required: false, // Not required for admin users created by superAdmin
         trim: true,
-        unique: true
+        unique: true,
+        sparse: true // Allow multiple null values
     },
     password: {
         type: String,
@@ -40,9 +41,56 @@ const UserModel = new mongoose.Schema({
         type: String,
         enum: {
             values: Object.values(roleEnum),
-            message: "Role must be either 'user' or 'admin'"
+            message: "Role must be either 'user', 'admin', or 'superAdmin'"
         },
         default: roleEnum.user
+    },
+    // وظيفة المستخدم (للـ admin فقط)
+    jobTitle: {
+        type: String,
+        default: null
+    },
+    // صلاحيات المستخدم (للـ admin فقط)
+    permissions: {
+        slider: {
+            view: { type: Boolean, default: false },
+            add: { type: Boolean, default: false },
+            edit: { type: Boolean, default: false },
+            delete: { type: Boolean, default: false }
+        },
+        products: {
+            view: { type: Boolean, default: false },
+            add: { type: Boolean, default: false },
+            edit: { type: Boolean, default: false },
+            delete: { type: Boolean, default: false }
+        },
+        categories: {
+            view: { type: Boolean, default: false },
+            add: { type: Boolean, default: false },
+            edit: { type: Boolean, default: false },
+            delete: { type: Boolean, default: false }
+        },
+        discounts: {
+            view: { type: Boolean, default: false },
+            add: { type: Boolean, default: false },
+            delete: { type: Boolean, default: false }
+        },
+        users: {
+            view: { type: Boolean, default: false },
+            promote: { type: Boolean, default: false },
+            demote: { type: Boolean, default: false },
+            delete: { type: Boolean, default: false }
+        },
+        footer: {
+            view: { type: Boolean, default: false },
+            edit: { type: Boolean, default: false }
+        }
+    },
+    // Track who created this user (null for self-registered, admin ID for admin-created)
+    createdBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null
     },
     confirmEmail: Date,
     confirmEmailOTP: String,

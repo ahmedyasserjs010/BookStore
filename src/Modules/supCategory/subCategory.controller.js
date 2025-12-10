@@ -1,53 +1,42 @@
 import { Router } from "express";
-import { authentication, authorization } from "../../Middlewares/authintication.middleware.js";
-import { tokenTypeEnum } from "../../Middlewares/authintication.middleware.js";
+import * as subCategoryService from "./subCategory.service.js";
+import { authentication, authorization, tokenTypeEnum } from "../../Middlewares/authintication.middleware.js";
 import { validation } from "../../Middlewares/validation.middleware.js";
-import * as SubCategoryService from "./SubCategory.service.js";
-import * as SubCategoryValidations from "./Subcategory.validation.js";
+import * as validators from "./subCategory.validation.js";
 import { endpoints } from "../User/User.authentication.js";
+import { canAdd, canEdit, canDelete } from "../../Middlewares/checkPermission.middleware.js";
 
 const controller = Router();
 
-/* ============================================================
-    CREATE SUBCATEGORY
-============================================================ */
 controller.post(
     "/createSubCategory",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
-    validation(SubCategoryValidations.createSubCategoryValidation),
-    SubCategoryService.createSubCategory
+    canAdd('categories'),
+    validation(validators.createSubCategoryValidation),
+    subCategoryService.createSubCategory
 );
 
-/* ============================================================
-    GET ALL SUBCATEGORIES BY CATEGORY
-    (ممكن تستخدمها لعرض فئات فرعية داخل فئة واحدة)
-============================================================ */
 controller.get(
     "/getSubCategories/:categoryId",
-    // authentication({ tokenType: tokenTypeEnum.access }),
-    // authorization({ accessRole: endpoints.everyOne }),
-    SubCategoryService.getSubCategoriesByCategory
+    subCategoryService.getSubCategoriesByCategory
 );
 
-
-// UpdateSubCategory => i want make this end point to update subcategory or update category that belongs to this subcategory
-controller.put( 
-    "/UpdateSubCategory/:id",
+controller.put(
+    "/updateSubCategory/:id",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
-    validation(SubCategoryValidations.updateSubCategoryValidation),
-    SubCategoryService.updateSubCategory
+    canEdit('categories'),
+    validation(validators.updateSubCategoryValidation),
+    subCategoryService.updateSubCategory
 );
 
-/* ============================================================
-    DELETE SUBCATEGORY
-============================================================ */
 controller.delete(
     "/deleteSubCategory/:id",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
-    SubCategoryService.deleteSubCategory
+    canDelete('categories'),
+    subCategoryService.deleteSubCategory
 );
 
 export default controller;

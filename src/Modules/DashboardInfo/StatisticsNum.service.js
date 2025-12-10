@@ -25,8 +25,8 @@ export const getStatistics = async (req, res, next) => {
         const categoriesWithDetails = await Promise.all(
             categories.map(async (category) => {
                 // Get subcategories for this category
-                const subCategories = await SubCategory.find({ 
-                    category: category._id 
+                const subCategories = await SubCategory.find({
+                    category: category._id
                 }).lean();
 
                 // Build subcategories with product counts
@@ -74,7 +74,7 @@ export const getStatistics = async (req, res, next) => {
         return successResponse({
             res,
             statusCode: 200,
-            message: "Statistics fetched successfully",
+            message: "تم جلب الإحصائيات بنجاح",
             data: statistics
         });
 
@@ -103,7 +103,7 @@ export const getSimpleStatistics = async (req, res, next) => {
         return successResponse({
             res,
             statusCode: 200,
-            message: "Simple statistics fetched successfully",
+            message: "تم جلب الإحصائيات المبسطة بنجاح",
             data: statistics
         });
 

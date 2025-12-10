@@ -1,11 +1,11 @@
 import { Router } from "express";
-import { authentication, authorization } from "../../Middlewares/authintication.middleware.js";
-import { tokenTypeEnum } from "../../Middlewares/authintication.middleware.js";
+import * as categoryService from "./Category.service.js";
+import { authentication, authorization, tokenTypeEnum } from "../../Middlewares/authintication.middleware.js";
 import { validation } from "../../Middlewares/validation.middleware.js";
-import { uploadCloud } from "../../Middlewares/uploadCloud.middleware.js";
-import * as CategoryService from "./Category.service.js";
-import * as CategoryValidations from "./Category.validation.js";
+import * as validators from "./Category.validation.js";
+import { fileUpload } from "../../Utils/multer.utils.js";
 import { endpoints } from "../User/User.authentication.js";
+import { canAdd, canEdit, canDelete } from "../../Middlewares/checkPermission.middleware.js";
 
 const controller = Router();
 
@@ -13,44 +13,43 @@ controller.post(
     "/createCategory",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
-    uploadCloud.single("image"),
-    validation(CategoryValidations.createCategoryValidation),
-    CategoryService.createCategory
+    canAdd('categories'),
+    fileUpload().single("image"),
+    validation(validators.createCategoryValidation),
+    categoryService.createCategory
+);
+
+controller.get(
+    "/getAllCategories",
+    categoryService.getAllCategories
 );
 
 controller.get(
     "/getAllCategoriesWithSub",
-    CategoryService.getCategoriesWithSubCategories
-);
-
-
-controller.get(
-    "/getAllCategories",
-
-    CategoryService.getAllCategories
+    categoryService.getCategoriesWithSubCategories
 );
 
 controller.get(
     "/getCategory/:id",
-
-    CategoryService.getCategoryById
+    categoryService.getCategoryById
 );
 
 controller.put(
     "/updateCategory/:id",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
-    uploadCloud.single("image"),
-    validation(CategoryValidations.createCategoryValidation),
-    CategoryService.updateCategory
+    canEdit('categories'),
+    fileUpload().single("image"),
+    // validation(validators.updateCategoryValidation), 
+    categoryService.updateCategory
 );
 
 controller.delete(
     "/deleteCategory/:id",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
-    CategoryService.deleteCategory
+    canDelete('categories'),
+    categoryService.deleteCategory
 );
-
 
 export default controller;

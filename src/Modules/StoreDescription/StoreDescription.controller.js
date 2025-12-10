@@ -6,28 +6,31 @@ import { validation } from "../../Middlewares/validation.middleware.js";
 import * as DescriptionService from "./StoreDescription.service.js";
 import * as DescriptionValidations from "./StoreDescription.validation.js";
 import { endpoints } from "../User/User.authentication.js";
+import { canEdit } from "../../Middlewares/checkPermission.middleware.js";
 
 const controller = Router();
 
-// 1. مسار لإنشاء وصف المتجر (POST) - محمي
+// Protected: Create Store Description - requires 'footer.edit' permission
 controller.post(
     "/create",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
+    canEdit('footer'),
     validation(DescriptionValidations.descriptionValidation),
     DescriptionService.createStoreDescription
 );
 
-// 2. مسار لتحديث وصف المتجر (PUT) - محمي
+// Protected: Update Store Description - requires 'footer.edit' permission
 controller.put(
     "/update",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
+    canEdit('footer'),
     validation(DescriptionValidations.descriptionValidation),
     DescriptionService.updateStoreDescription
 );
 
-// 3. مسار لعرض وصف المتجر (GET) - متاح للجميع
+// Public: Get Store Description
 controller.get(
     "/get",
     DescriptionService.getStoreDescription

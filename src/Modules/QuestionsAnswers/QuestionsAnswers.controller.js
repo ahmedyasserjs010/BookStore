@@ -6,43 +6,48 @@ import { validation } from "../../Middlewares/validation.middleware.js";
 import * as QAService from "./QuestionsAnswers.service.js";
 import * as QAValidations from "./QuestionsAnswers.validation.js";
 import { endpoints } from "../User/User.authentication.js";
+import { canEdit, canDelete } from "../../Middlewares/checkPermission.middleware.js";
 
 const controller = Router();
 
-// مسار لإضافة سؤال وإجابة جديدة
+// Protected: Create Q&A - requires 'footer.edit' permission
 controller.post(
     "/createQA",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
+    canEdit('footer'),
     validation(QAValidations.createQAValidation),
     QAService.createQA
 );
 
-// مسار لعرض جميع الأسئلة والأجوبة (متاح للجميع)
+// Public: Get all Q&A
 controller.get(
     "/getAllQA",
     QAService.getAllQA
 );
 
-// مسار لعرض سؤال وإجابته بواسطة الـ ID
+// Public: Get Q&A by ID
 controller.get(
     "/getQA/:id",
     QAService.getQAById
 );
 
-// مسار لتحديث سؤال وإجابته
+// Protected: Update Q&A - requires 'footer.edit' permission
 controller.put(
     "/updateQA/:id",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
-    validation(QAValidations.updateQAValidation), // ✨ تم التعديل لاستخدام updateQAValidation
+    canEdit('footer'),
+    validation(QAValidations.updateQAValidation),
     QAService.updateQA
 );
-// مسار لحذف سؤال وإجابته
+
+// Protected: Delete Q&A - requires 'footer.edit' permission (using delete as edit for footer)
 controller.delete(
     "/deleteQA/:id",
     authentication({ tokenType: tokenTypeEnum.access }),
     authorization({ accessRole: endpoints.onlyByAdminAndSuperAdmin }),
+    canEdit('footer'),
     QAService.deleteQA
 );
 

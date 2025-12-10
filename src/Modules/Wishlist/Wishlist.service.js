@@ -17,7 +17,7 @@ export const addToWishlist = async (req, res, next) => {
     });
 
     if (!product) {
-        return next(new Error("Product not found", { cause: 404 }));
+        return next(new Error("المنتج غير موجود", { cause: 404 }));
     }
 
     // ✅ Find user's wishlist
@@ -39,7 +39,7 @@ export const addToWishlist = async (req, res, next) => {
         );
 
         if (productExists) {
-            return next(new Error("Product already in wishlist", { cause: 400 }));
+            return next(new Error("المنتج موجود بالفعل في المفضلة", { cause: 400 }));
         }
 
         // ✅ Add product to wishlist
@@ -53,7 +53,7 @@ export const addToWishlist = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Product added to wishlist successfully ❤️",
+        message: "تمت إضافة المنتج إلى المفضلة بنجاح ❤️",
         data: { wishlist },
     });
 };
@@ -79,7 +79,7 @@ export const getUserWishlist = async (req, res, next) => {
         return successResponse({
             res,
             statusCode: 200,
-            message: "Wishlist is empty",
+            message: "المفضلة فارغة",
             data: { wishlist: { books: [] } },
         });
     }
@@ -87,7 +87,7 @@ export const getUserWishlist = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Wishlist retrieved successfully",
+        message: "تم جلب المفضلة بنجاح",
         data: { wishlist },
     });
 };
@@ -106,7 +106,7 @@ export const removeFromWishlist = async (req, res, next) => {
     });
 
     if (!wishlist) {
-        return next(new Error("Wishlist not found", { cause: 404 }));
+        return next(new Error("المفضلة غير موجودة", { cause: 404 }));
     }
 
     // ✅ Check if product exists in wishlist
@@ -115,7 +115,7 @@ export const removeFromWishlist = async (req, res, next) => {
     );
 
     if (productIndex === -1) {
-        return next(new Error("Product not found in wishlist", { cause: 404 }));
+        return next(new Error("المنتج غير موجود في المفضلة", { cause: 404 }));
     }
 
     // ✅ Remove product from wishlist
@@ -128,7 +128,7 @@ export const removeFromWishlist = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Product removed from wishlist successfully 🗑️",
+        message: "تم إزالة المنتج من المفضلة بنجاح 🗑️",
         data: { wishlist },
     });
 };
@@ -148,13 +148,13 @@ export const clearWishlist = async (req, res, next) => {
     });
 
     if (!wishlist) {
-        return next(new Error("Wishlist not found", { cause: 404 }));
+        return next(new Error("المفضلة غير موجودة", { cause: 404 }));
     }
 
     return successResponse({
         res,
         statusCode: 200,
-        message: "Wishlist cleared successfully 🧹",
+        message: "تم تفريغ المفضلة بنجاح 🧹",
         data: { wishlist },
     });
 };

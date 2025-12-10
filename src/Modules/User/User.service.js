@@ -15,7 +15,7 @@ export const getProfile = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "User profile fetched successfully",
+        message: "تم جلب ملف المستخدم بنجاح",
         data: { user: req.user },
     });
 }
@@ -26,7 +26,7 @@ export const updateProfile = async (req, res, next) => {
 
     // ✅ لازم يكون فيه بيانات للتحديث
     if (!name && !phone) {
-        return next(new Error("Please provide at least one field to update", { cause: 400 }));
+        return next(new Error("يرجى توفير حقل واحد على الأقل للتحديث", { cause: 400 }));
     }
 
     // ✅ إعداد الداتا اللي هتتحدث
@@ -44,7 +44,7 @@ export const updateProfile = async (req, res, next) => {
 
     // ✅ لو المستخدم مش موجود
     if (!updatedUser) {
-        return next(new Error("User not found or update failed", { cause: 404 }));
+        return next(new Error("المستخدم غير موجود أو فشل التحديث", { cause: 404 }));
     }
 
     // ✅ فك تشفير الموبايل قبل الإرسال
@@ -55,7 +55,7 @@ export const updateProfile = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Profile updated successfully 🎉",
+        message: "تم تحديث الملف الشخصي بنجاح 🎉",
         data: { user: updatedUser },
     });
 };
@@ -72,7 +72,7 @@ export const updatePassword = async (req, res, next) => {
     });
 
     if (!isMatch) {
-        return next(new Error("Old password is incorrect", { cause: 400 }));
+        return next(new Error("كلمة المرور القديمة غير صحيحة", { cause: 400 }));
     }
 
     let updateData = {};
@@ -98,7 +98,7 @@ export const updatePassword = async (req, res, next) => {
 
     // تحقق إن الجديدة مختلفة عن القديمة
     if (oldPassword === password) {
-        return next(new Error("New password must be different from old password", { cause: 400 }));
+        return next(new Error("كلمة المرور الجديدة يجب أن تكون مختلفة عن القديمة", { cause: 400 }));
     }
 
     const updatedPassword = await findOneAndUpdate({
@@ -118,20 +118,35 @@ export const updatePassword = async (req, res, next) => {
         ? successResponse({
             res,
             statusCode: 200,
-            message: "Password updated successfully ",
+            message: "تم تحديث كلمة المرور بنجاح",
         }) : next({
             statusCode: 404,
-            message: "Invalid account",
+            message: "حساب غير صالح",
             cause: 404
         });
 }
 
 //SECTION - services for only (superAdmin or admin)
 export const hardDeleteUser = async (req, res, next) => {
-    const { userId, role } = req.params;
+    const { userId } = req.params;
+    const userRole = req.user?.role;
 
-    if (role !== roleEnum.superAdmin) {
-        return next(new Error("You are not authorized to perform this action", { cause: 403 }));
+    // التحقق من أن المستخدم الحالي هو superAdmin (بأي كتابة)
+    const isSuperAdmin = userRole === roleEnum.superAdmin ||
+        userRole?.toLowerCase() === 'superadmin';
+
+    if (!isSuperAdmin) {
+        return next(new Error("غير مصرح لك بتنفيذ هذا الإجراء", { cause: 403 }));
+    }
+
+    // لا يمكن حذف superAdmin آخر
+    const userToDelete = await findById({
+        model: UserModel,
+        id: userId
+    });
+
+    if (userToDelete?.role === roleEnum.superAdmin) {
+        return next(new Error("لا يمكن حذف مدير النظام", { cause: 403 }));
     }
 
     const deletedUser = await deleteOne({ model: UserModel, filter: { _id: userId } });
@@ -139,7 +154,7 @@ export const hardDeleteUser = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "User deleted successfully",
+        message: "تم حذف المستخدم بنجاح",
         data: { user: deletedUser },
     });
 };
@@ -149,7 +164,7 @@ export const makeAdmin = async (req, res, next) => {
     const { email } = req.body;
 
     if (!email) {
-        return next(new Error("Email is required", { cause: 400 }));
+        return next(new Error("البريد الإلكتروني مطلوب", { cause: 400 }));
     }
     // ✅ دور على المستخدم بالإيميل
     const user = await findOne({
@@ -158,12 +173,12 @@ export const makeAdmin = async (req, res, next) => {
     });
 
     if (!user) {
-        return next(new Error("User not found", { cause: 404 }));
+        return next(new Error("المستخدم غير موجود", { cause: 404 }));
     }
 
     // ✅ لو المستخدم بالفعل admin
     if (user.role === roleEnum.admin) {
-        return next(new Error("User is already an admin", { cause: 400 }));
+        return next(new Error("المستخدم مشرف بالفعل", { cause: 400 }));
     }
 
     // ✅ تحديث الـ role إلى admin
@@ -178,7 +193,7 @@ export const makeAdmin = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: `User (${email}) has been promoted to admin successfully 🎉`,
+        message: `تم ترقية المستخدم (${email}) إلى مشرف بنجاح 🎉`,
         data: { user: updatedUser },
     });
 };
@@ -187,7 +202,7 @@ export const removeAdmin = async (req, res, next) => {
     const { email } = req.body;
 
     if (!email) {
-        return next(new Error("Email is required", { cause: 400 }));
+        return next(new Error("البريد الإلكتروني مطلوب", { cause: 400 }));
     }
 
     // ✅ دور على المستخدم بالإيميل
@@ -197,11 +212,11 @@ export const removeAdmin = async (req, res, next) => {
     });
 
     if (!user) {
-        return next(new Error("User not found", { cause: 404 }));
+        return next(new Error("المستخدم غير موجود", { cause: 404 }));
     }
     // ✅ لو المستخدم مش admin
     if (user.role !== roleEnum.admin) {
-        return next(new Error("User is not an admin", { cause: 400 }));
+        return next(new Error("المستخدم ليس مشرفاً", { cause: 400 }));
     }
 
     // ✅ تحديث الـ role إلى user
@@ -216,7 +231,7 @@ export const removeAdmin = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: `User (${email}) has been demoted to user successfully 🎉`,
+        message: `تم تخفيض رتبة المستخدم (${email}) إلى مستخدم عادي بنجاح 🎉`,
         data: { user: updatedUser },
     });
 };
@@ -236,7 +251,7 @@ export const getAllUsers = async (req, res, next) => {
     // 3. المرور على المستخدمين لفك تشفير الهاتف وتوزيعهم
     users.forEach(user => {
         const userData = user.toObject(); // تحويل المستند لكائن عادي للتعديل عليه
-        
+
         // فك تشفير الهاتف إذا كان مشفراً
         if (userData.phone) {
             try {
@@ -260,7 +275,195 @@ export const getAllUsers = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "All users fetched successfully",
+        message: "تم جلب جميع المستخدمين بنجاح",
         data: { allUsers: groupedUsers }
+    });
+};
+
+//SECTION - Create Admin User (SuperAdmin only)
+export const createAdminUser = async (req, res, next) => {
+    const { name, email, phone, password, jobTitle, permissions } = req.body;
+
+    // التحقق من أن البريد الإلكتروني غير مستخدم
+    const existingEmail = await findOne({
+        model: UserModel,
+        filter: { email }
+    });
+
+    if (existingEmail) {
+        return next(new Error("البريد الإلكتروني مستخدم بالفعل", { cause: 400 }));
+    }
+
+    // التحقق من أن رقم الهاتف غير مستخدم
+    const encryptedPhone = encrypt(phone);
+    const existingPhone = await findOne({
+        model: UserModel,
+        filter: { phone: encryptedPhone }
+    });
+
+    if (existingPhone) {
+        return next(new Error("رقم الهاتف مستخدم بالفعل", { cause: 400 }));
+    }
+
+    // تشفير كلمة المرور
+    const hashedPassword = await hash({ plainText: password });
+
+    // إنشاء المستخدم الجديد
+    const newAdmin = await create({
+        model: UserModel,
+        data: [{
+            name,
+            email,
+            phone: encryptedPhone,
+            password: hashedPassword,
+            role: roleEnum.admin,
+            jobTitle,
+            permissions,
+            createdBy: req.user._id, // Track who created this admin
+            confirmEmail: new Date() // تأكيد تلقائي للـ admin
+        }]
+    });
+
+    if (!newAdmin || newAdmin.length === 0) {
+        return next(new Error("فشل في إنشاء المستخدم", { cause: 500 }));
+    }
+
+    // إخفاء البيانات الحساسة قبل الإرسال
+    const adminData = newAdmin[0].toObject();
+    delete adminData.password;
+    adminData.phone = phone; // إرجاع رقم الهاتف غير مشفر
+
+    return successResponse({
+        res,
+        statusCode: 201,
+        message: "تم إنشاء المستخدم بنجاح 🎉",
+        data: { admin: adminData }
+    });
+};
+
+//SECTION - Update Admin Permissions (SuperAdmin only)
+export const updateAdminPermissions = async (req, res, next) => {
+    const { userId } = req.params;
+    const { permissions, jobTitle } = req.body;
+
+    // التحقق من وجود المستخدم
+    const user = await findById({
+        model: UserModel,
+        id: userId
+    });
+
+    if (!user) {
+        return next(new Error("المستخدم غير موجود", { cause: 404 }));
+    }
+
+    // التحقق من أن المستخدم admin وليس superAdmin
+    if (user.role === roleEnum.superAdmin) {
+        return next(new Error("لا يمكن تعديل صلاحيات مدير النظام", { cause: 403 }));
+    }
+
+    if (user.role === roleEnum.user) {
+        return next(new Error("يمكن تعديل صلاحيات الأدمن فقط", { cause: 400 }));
+    }
+
+    // تحديث البيانات
+    const updateData = {};
+    if (permissions) updateData.permissions = permissions;
+    if (jobTitle) updateData.jobTitle = jobTitle;
+
+    const updatedUser = await findOneAndUpdate({
+        model: UserModel,
+        filter: { _id: userId },
+        data: updateData,
+        options: { new: true, runValidators: true }
+    });
+
+    if (!updatedUser) {
+        return next(new Error("فشل في تحديث الصلاحيات", { cause: 500 }));
+    }
+
+    // إخفاء البيانات الحساسة
+    const userData = updatedUser.toObject();
+    delete userData.password;
+    delete userData.confirmEmailOTP;
+    delete userData.forgetPasswordOTP;
+
+    if (userData.phone) {
+        try {
+            userData.phone = decrypt(userData.phone);
+        } catch (error) {
+            // تجاهل خطأ فك التشفير
+        }
+    }
+
+    return successResponse({
+        res,
+        statusCode: 200,
+        message: "تم تحديث الصلاحيات بنجاح 🎉",
+        data: { admin: userData }
+    });
+};
+
+//SECTION - Update User (SuperAdmin only, for admin-created users)
+export const updateUser = async (req, res, next) => {
+    const { userId } = req.params;
+    const { name, phone, jobTitle, permissions } = req.body;
+
+    // التحقق من وجود المستخدم
+    const user = await findById({
+        model: UserModel,
+        id: userId
+    });
+
+    if (!user) {
+        return next(new Error("المستخدم غير موجود", { cause: 404 }));
+    }
+
+    // التحقق من أن المستخدم ليس superAdmin
+    if (user.role === roleEnum.superAdmin) {
+        return next(new Error("لا يمكن تعديل بيانات مدير النظام", { cause: 403 }));
+    }
+
+    // التحقق من أن المستخدم تم إنشاؤه بواسطة admin (createdBy موجود)
+    if (!user.createdBy) {
+        return next(new Error("لا يمكن تعديل بيانات المستخدمين الذين سجلوا بأنفسهم", { cause: 403 }));
+    }
+
+    // تحديث البيانات
+    const updateData = {};
+    if (name) updateData.name = name;
+    if (phone) updateData.phone = encrypt(phone);
+    if (jobTitle !== undefined) updateData.jobTitle = jobTitle;
+    if (permissions) updateData.permissions = permissions;
+
+    const updatedUser = await findOneAndUpdate({
+        model: UserModel,
+        filter: { _id: userId },
+        data: updateData,
+        options: { new: true, runValidators: true }
+    });
+
+    if (!updatedUser) {
+        return next(new Error("فشل في تحديث بيانات المستخدم", { cause: 500 }));
+    }
+
+    // إخفاء البيانات الحساسة
+    const userData = updatedUser.toObject();
+    delete userData.password;
+    delete userData.confirmEmailOTP;
+    delete userData.forgetPasswordOTP;
+
+    if (userData.phone) {
+        try {
+            userData.phone = decrypt(userData.phone);
+        } catch (error) {
+            // تجاهل خطأ فك التشفير
+        }
+    }
+
+    return successResponse({
+        res,
+        statusCode: 200,
+        message: "تم تحديث بيانات المستخدم بنجاح 🎉",
+        data: { user: userData }
     });
 };

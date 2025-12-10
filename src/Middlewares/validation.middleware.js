@@ -20,9 +20,7 @@ export const generalFields = {
         tlds: { allow: ["com", "net", "org", "edu", "gov", "io"] }
     }),
 
-    password: joi.string().pattern(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{6,}$/
-    ),
+    password: joi.string().min(6),
 
     confirmPassword: joi.valid(joi.ref("password")),
 

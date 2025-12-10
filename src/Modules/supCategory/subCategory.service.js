@@ -1,4 +1,4 @@
-    import Category from "../../DB/models/Category.model.js";
+import Category from "../../DB/models/Category.model.js";
 import SubCategory from "../../DB/models/SubCategory.model.js";
 import Product from "../../DB/models/Products.model.js";
 import { successResponse } from "../../Utils/successResponse.utils.js";
@@ -18,7 +18,7 @@ export const createSubCategory = async (req, res, next) => {
     });
 
     if (!category)
-        return next(new Error("Category not found", { cause: 404 }));
+        return next(new Error("القسم غير موجود", { cause: 404 }));
 
     // 2) Prepare Names & Check Duplicates inside the array itself
     // (عشان لو اليوزر بعت ["test", "test"] نخليهم واحدة بس)
@@ -33,7 +33,7 @@ export const createSubCategory = async (req, res, next) => {
     // لو لقينا أي واحد موجود، نرجع إيرور ونقوله مين اللي موجودين
     if (existingSubCategories.length > 0) {
         const existingNames = existingSubCategories.map(sub => sub.name).join(', ');
-        return next(new Error(`Some sub-categories already exist: [ ${existingNames} ]`, { cause: 409 }));
+        return next(new Error(`بعض الفئات الفرعية موجودة بالفعل: [ ${existingNames} ]`, { cause: 409 }));
     }
 
     // 4) Prepare Objects for Insertion
@@ -48,7 +48,7 @@ export const createSubCategory = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 201,
-        message: `${createdSubCategories.length} Sub-categories created successfully`,
+        message: `تم إنشاء ${createdSubCategories.length} فئة فرعية بنجاح`,
         data: createdSubCategories
     });
 };
@@ -66,7 +66,7 @@ export const getSubCategoriesByCategory = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Sub-categories fetched successfully",
+        message: "تم جلب الفئات الفرعية بنجاح",
         data: subCategories
     });
 };
@@ -121,11 +121,11 @@ export const updateSubCategory = async (req, res, next) => {
 
     // 1) find subCategory
     const sub = await findById({ model: SubCategory, id });
-    if (!sub) return next(new Error("Sub-category not found", { cause: 404 }));
+    if (!sub) return next(new Error("الفئة الفرعية غير موجودة", { cause: 404 }));
 
     // 2) لو مفيش حاجة اتبعتت
     if (!name && !categoryName) {
-        return next(new Error("At least one field is required to update", { cause: 400 }));
+        return next(new Error("مطلوب حقل واحد على الأقل للتحديث", { cause: 400 }));
     }
 
     // 3) update name (unique globally)
@@ -136,7 +136,7 @@ export const updateSubCategory = async (req, res, next) => {
         });
 
         if (exists)
-            return next(new Error("Sub-category name already exists", { cause: 409 }));
+            return next(new Error("اسم الفئة الفرعية موجود بالفعل", { cause: 409 }));
 
         sub.name = name.trim().toLowerCase();
     }
@@ -148,7 +148,7 @@ export const updateSubCategory = async (req, res, next) => {
         });
 
         if (!category)
-            return next(new Error("Category not found", { cause: 404 }));
+            return next(new Error("القسم غير موجود", { cause: 404 }));
 
         sub.category = category._id;
     }
@@ -161,7 +161,7 @@ export const updateSubCategory = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Sub-category updated successfully",
+        message: "تم تحديث الفئة الفرعية بنجاح",
         data: populated
     });
 };
@@ -175,7 +175,7 @@ export const deleteSubCategory = async (req, res, next) => {
     // 1) التحقق من وجود الـ SubCategory
     const sub = await findById({ model: SubCategory, id });
     if (!sub) {
-        return next(new Error("Sub-category not found", { cause: 404 }));
+        return next(new Error("الفئة الفرعية غير موجودة", { cause: 404 }));
     }
 
     // 2) ✅ التحقق من وجود منتجات مرتبطة بهذه الفئة الفرعية
@@ -197,6 +197,6 @@ export const deleteSubCategory = async (req, res, next) => {
     return successResponse({
         res,
         statusCode: 200,
-        message: "Sub-category deleted successfully"
+        message: "تم حذف الفئة الفرعية بنجاح"
     });
 };

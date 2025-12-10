@@ -14,10 +14,10 @@ const SYSTEM_TIMEZONE = "Africa/Cairo";
 // ✅ دالة التحويل الجديدة والدقيقة
 function parseFrontendDateTime(dateTimeStr) {
     if (!dateTimeStr || typeof dateTimeStr !== "string") return null;
-    
+
     // 1. إخبار moment أن هذا النص هو بتوقيت القاهرة
     const date = moment.tz(dateTimeStr, "MM/DD/YYYY HH:mm", SYSTEM_TIMEZONE);
-    
+
     // 2. التحقق من صحة التاريخ
     if (!date.isValid()) return null;
 
@@ -87,7 +87,7 @@ export const createDiscount = async (req, res, next) => {
 
         // ✅ مقارنة "الآن" يجب أن تكون أيضاً دقيقة
         const now = new Date(); // السيرفر يتعامل بـ UTC وهذا صحيح لأن التواريخ خزنت بـ UTC المكافئ لتوقيت مصر
-        
+
         if (start <= now && end >= now) {
             console.log("🔄 Triggering immediate recalculation for new active discount...");
             setImmediate(() => {
@@ -141,7 +141,7 @@ export const getAllDiscounts = async (req, res, next) => {
         const discounts = await DiscountsModel.find()
             .populate("category", "name")
             .populate("subCategory", "name")
-            .populate("product", "name")
+            .populate("product", "name price")
             .sort({ createdAt: -1 })
             .lean();
 
@@ -156,12 +156,13 @@ export const getAllDiscounts = async (req, res, next) => {
                 category: d.category?.name || null,
                 subCategory: d.subCategory?.name || null,
                 product: d.product?.name || null,
+                productPrice: d.product?.price || 0,
                 discountValue: d.discountValue,
                 discountValueType: d.discountValueType,
-                
+
                 // ✅ عند العرض، يفضل إرجاع التاريخ كما هو ISO والفرونت إند يحوله لتوقيت المستخدم
                 // أو يمكنك تحويله هنا لتوقيت مصر إذا أردت إجبار العرض بتوقيت مصر
-                startDate: moment(d.startDate).tz(SYSTEM_TIMEZONE).format("MM/DD/YYYY HH:mm"), 
+                startDate: moment(d.startDate).tz(SYSTEM_TIMEZONE).format("MM/DD/YYYY HH:mm"),
                 endDate: moment(d.endDate).tz(SYSTEM_TIMEZONE).format("MM/DD/YYYY HH:mm"),
 
                 status: isActive ? "active" : isExpired ? "expired" : "upcoming",
