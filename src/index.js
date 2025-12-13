@@ -1,8 +1,8 @@
 //ANCHOR - index.js
-import "./src/config/env.config.js";
+import "./config/env.config.js";
 
 import express from "express";
-import bootstrap from "./src/app.controller.js";
+import bootstrap from "./app.controller.js";
 
 export const app = express();
 

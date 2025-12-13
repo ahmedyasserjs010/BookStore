@@ -2,10 +2,11 @@
   "name": "bookstore",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "./src/index.js",
   "type": "module",
   "scripts": {
-    "dev": "nodemon index.js"
+    "start": "node ./src/index.js",
+    "start:dev": "nodemon --watch src --legacy-watch src/index.js"
   },
   "keywords": [],
   "author": "",

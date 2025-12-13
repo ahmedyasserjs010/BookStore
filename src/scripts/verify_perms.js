@@ -1,3 +1,15 @@
+//ANCHOR - verify_perms.js
+/**
+ * Script to verify permission checks on various API endpoints.
+ * 
+ * This script performs the following
+ * 1. Attempts to access protected routes without authentication to ensure they are properly secured.
+ * 
+ * Usage:
+ *   node verify_perms.js
+ * 
+ * Note: Ensure the backend server is running locally on port 5005 before executing this script.
+ */
 const BASE_URL = 'http://localhost:5005/api';
 
 // Colors for console output
